@@ -6,7 +6,7 @@ name: Build AntForestPort dylib (manorfeed)
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, manorfeed-v331 ]
     paths:
       - 'PortEntry.m'
       - 'antforest/**'
@@ -46,28 +46,28 @@ jobs:
       # 重命名为 manorfeed 后缀，避免和上游官方包同名、便于区分魔改版
       - name: Rename outputs with manorfeed suffix
         run: |
-          mv build/AntForestPort-v3.3.0.dylib        build/AntForestPort-v3.3.0-manorfeed.dylib
-          mv build/AntForestPort-v3.3.0-iOS14.dylib  build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
-          ls -lh build/AntForestPort-v3.3.0-manorfeed*.dylib
+          mv build/AntForestPort-v3.3.1.dylib        build/AntForestPort-v3.3.1-manorfeed.dylib
+          mv build/AntForestPort-v3.3.1-iOS14.dylib  build/AntForestPort-v3.3.1-manorfeed-iOS14.dylib
+          ls -lh build/AntForestPort-v3.3.1-manorfeed*.dylib
 
       - name: Inspect architectures and load commands
         run: |
           echo "--- 标准包架构 ---"
-          lipo -info build/AntForestPort-v3.3.0-manorfeed.dylib
+          lipo -info build/AntForestPort-v3.3.1-manorfeed.dylib
           echo "--- iOS14 包架构 ---"
-          lipo -info build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+          lipo -info build/AntForestPort-v3.3.1-manorfeed-iOS14.dylib
           echo "--- Mach-O header ---"
-          otool -hv build/AntForestPort-v3.3.0-manorfeed.dylib | head -20
+          otool -hv build/AntForestPort-v3.3.1-manorfeed.dylib | head -20
           echo "--- 链式 fixups / 加密检查 ---"
-          otool -l build/AntForestPort-v3.3.0-manorfeed.dylib | grep -E 'LC_DYLD_CHAINED_FIXUPS|LC_DYLD_INFO_ONLY|LC_ENCRYPTION_INFO' || true
+          otool -l build/AntForestPort-v3.3.1-manorfeed.dylib | grep -E 'LC_DYLD_CHAINED_FIXUPS|LC_DYLD_INFO_ONLY|LC_ENCRYPTION_INFO' || true
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: AntForestPort-manorfeed
           path: |
-            build/AntForestPort-v3.3.0-manorfeed.dylib
-            build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+            build/AntForestPort-v3.3.1-manorfeed.dylib
+            build/AntForestPort-v3.3.1-manorfeed-iOS14.dylib
           if-no-files-found: error
           retention-days: 90
 
@@ -77,12 +77,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: manorfeed-${{ github.run_number }}
-          name: AntForestPort v3.3.0-manorfeed (run ${{ github.run_number }})
+          name: AntForestPort v3.3.1-manorfeed (run ${{ github.run_number }})
           body: |
             蚂蚁庄园领饲料独立开关版。由 GitHub Actions 在 macOS + Xcode 下原生构建，
             产物为 arm64 + arm64e 通用 dylib，修复 Windows 交叉编译版 arm64e 切片注入闪退问题。
           files: |
-            build/AntForestPort-v3.3.0-manorfeed.dylib
-            build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+            build/AntForestPort-v3.3.1-manorfeed.dylib
+            build/AntForestPort-v3.3.1-manorfeed-iOS14.dylib
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
