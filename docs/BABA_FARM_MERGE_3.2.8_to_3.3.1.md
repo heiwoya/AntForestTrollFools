@@ -210,7 +210,7 @@ antieptask.applyTaskopengreen / finishTaskopengreen / listTaskopengreen / receiv
    - `AntForestManager.h`：新增 `enableManorFeed` 属性。
    - `AntForestManager.m`：8 处守卫（签到、任务列表、做任务、领奖、小鸡肥料、厨房、回包领奖），保留答题、喂鸡、收蛋/收肥、雇佣不受影响。
    - `PortEntry.m`：新增设置项、Auto Layout 约束、toggle 方法、默认值加载。
-3. **GitHub Actions**：保留 `macos-14` runner 的原生 Xcode 构建工作流，产出 `arm64 + arm64e` 通用 dylib。
+3. **GitHub Actions**：改用 `macos-13` runner 的原生 Xcode 构建工作流，产出 `arm64 + arm64e` 通用 dylib。`macos-14` 在该账户下被映射为 `macos-14-arm64-us-default` 且报 "configuration not supported"，run 会在数秒内取消，故回退到自带完整 Xcode + iPhoneOS SDK 的 `macos-13`（Intel）。
 
 ---
 
@@ -218,7 +218,7 @@ antieptask.applyTaskopengreen / finishTaskopengreen / listTaskopengreen / receiv
 
 工作流 `.github/workflows/build-dylib.yml` 要点：
 
-- runner：`macos-14`（Apple Silicon 原生，解决 Windows 交叉编译时 lld 不支持 arm64e 认证重定位导致的注入闪退）。
+- runner：`macos-13`（自带完整 Xcode + iPhoneOS SDK，原生支持 arm64/arm64e 链式 fixups 与 ptrauth，解决 Windows 交叉编译时 lld 不支持 arm64e 认证重定位导致的注入闪退；本账户下 `macos-14` 会触发 "configuration not supported"）。
 - 步骤：`make test` → `make all` → 产物重命名为 `manorfeed` 后缀 → `lipo -info` / `otool` 自检 → 上传 Artifact → 手动触发时创建 Release。
 - 产物：`AntForestPort-v3.3.1-manorfeed.dylib`（通用二进制）与对应 iOS14 兼容版本。
 
@@ -231,3 +231,55 @@ make all
 lipo -info build/AntForestPort-v3.3.1.dylib
 otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 ```
+
+---
+
+## 10. 回归修复：「任意下单领大额肥料 2 次」
+
+用户反馈：3.2.8 能正常执行的「任意下单领大额肥料 2 次」，3.3.1 未执行。
+
+### 10.1 根因定位
+
+源码中两版均无该任务标题的硬编码（v328/v331 命中数均为 0），标题由服务端下发。`canClaim` 判定与 `taskJumpBtn` 取值来源在两版完全一致，`isSafeFarmTask` 在两版都把「下单 / order / xiadan / 购买 / 订单」列入黑名单——因此该任务不是走 todo/browse 路径，而是走 `canClaim` 领奖路径。差异出在 3.3.1 新增的过滤/收紧逻辑：
+
+| 回归点 | 3.2.8 | 3.3.1（原始） | 影响 |
+|---|---|---|---|
+| `handleFarmResponse:` 早期回包过滤 | 无 | 有：仅含 `taskGroupInfoList`/淘宝导流字段、不含 `manureFactory` 等农场专属字段的回包被整包 `return` | 下单领肥料回包被丢弃，任务列表根本没进解析 |
+| 非芭芭农场 `sceneCode` 过滤 | 无 | 有：`taobaoTaskParams.sceneId` 命中 `FOREST_`/`ANTMANOR` 等前缀即 `continue` | 淘宝下单类任务被误杀 |
+| 失败重试阈值 | 3 次 | 1 次即标记今日跳过 | 需服务端二次确认的任务过早失败 |
+| 默认浏览秒数 | 15 秒 | 3 秒 | 服务端判定任务未完成 |
+| `triggerTbTask` 领奖通道 | 无 | 有（新增） | 3.3.1 专属，保留 |
+
+### 10.2 本分支修复（`antforest/AntForestManager.m`，4 处）
+
+1. **放宽早期 return**：`hasFarmSpecificField` 之外新增 `hasTaskLikeField`，含 `taskGroupInfoList`/`taobaoTaskList`/`taskList`/`orchardListTask`/`taskBaseInfo`/`taskInfo` 的回包不再整包丢弃。
+2. **场景过滤放行**：标题含「下单 / 肥料 / 大额」或存在 `taobaoTaskParams` 的任务绕过非农场场景黑名单；`taskTitle` 从已类型检查的 `baseInfo` 读取，避免 `taskBaseInfo` 非字典时 unrecognized selector 崩溃。
+3. **重试阈值** `retries >= 1` 恢复为 `retries >= 3`（对齐 3.2.8）。
+4. **默认浏览秒数** 从 3 恢复为 15，`TRIGGER`/`ADD_HOME`/`PUSH_SUBSCRIBE` 等瞬发动作仍保持 0。
+
+提交：`ba55848 fix(farm): 恢复3.2.8任意下单领大额肥料任务执行路径`
+
+---
+
+## 11. 蚂蚁庄园设置项：点击展开全部任务 + 逐任务独立开关
+
+用户反馈：3.3.1 的「蚂蚁庄园」选项需要点击显示所有任务的分支，并给所有任务加开关控制。
+
+### 11.1 UI（`PortEntry.m`）
+
+- 新增 `AntForestManorTasksPanel`（`UIViewController` + `UITableView`，`InsetGrouped` 样式）分组表格面板，3 组共 10 项：
+  - **领饲料**（受父开关 `enableManorFeed` 同控）：签到领饲料、做任务领饲料、小鸡厨房做菜
+  - **答题与抽奖**：小课堂答题、装扮抽抽乐
+  - **小鸡日常照看**：喂小鸡、收鸡蛋、收肥料、召回小鸡、雇佣小鸡
+- 「蚂蚁庄园」设置项加 `showManorTasks` 点击进入面板；右侧原 `enableAutoManor` 总开关保留一键启停。
+- 每个开关经 KVC 读写 `AntForestManager` 属性，并用 `NSUserDefaults` 持久化。
+
+### 11.2 Manager 层（`AntForestManager.h` / `.m`）
+
+- 新增 10 个属性：`enableManorSign`、`enableManorTaskFeed`、`enableManorKitchen`、`enableManorQuiz`、`enableManorDraw`、`enableManorFeedChicken`、`enableManorEgg`、`enableManorManure`、`enableManorRecall`、`enableManorHire`。
+- 21 个任务入口方法按职责加对应守卫，保留 `enableAutoManor` / `enableManorFeed` 原有层级（关父开关仍整体停）。
+- 默认值初始化循环加入全部 10 个 key，默认 YES。
+
+提交：`fc1ca75 feat(manor): 蚂蚁庄园设置项点击展开全部任务并逐任务独立开关`
+
+一致性校验：10 个开关 key 在头文件声明、UI 面板行、默认值初始化、Manager 守卫四处引用全部一致（`guard count=10`、`panel rows=10`）。
