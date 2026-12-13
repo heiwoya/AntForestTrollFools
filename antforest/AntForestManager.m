@@ -9875,10 +9875,18 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                                      data[@"signTaskInfo"] || dict[@"signTaskInfo"] ||
                                      data[@"balloonCooper"] || dict[@"balloonCooper"] ||
                                      data[@"helpFarmChannelConfig"] || dict[@"helpFarmChannelConfig"]);
-        if (!hasFarmSpecificField &&
+        // [#12 修复] 淘宝下单领肥料等导流任务回包常只带 taskGroupInfoList / 淘宝任务字段，
+        // 而不带 manureFactory 等农场专属字段；若仍按旧逻辑整体 return 会导致这类任务被整包丢弃。
+        // 增加「含任务/淘宝导流特征」判定，命中则继续解析，不复现 3.3.1 的误杀。
+        BOOL hasTaskLikeField = (data[@"taskGroupInfoList"] || dict[@"taskGroupInfoList"] ||
+                                 ([data[@"data"] isKindOfClass:NSDictionary.class] && data[@"data"][@"taskGroupInfoList"]) ||
+                                 data[@"taobaoTaskList"] || dict[@"taobaoTaskList"] ||
+                                 data[@"taskList"] || dict[@"taskList"] ||
+                                 data[@"orchardListTask"] || dict[@"orchardListTask"] ||
+                                 data[@"taskBaseInfo"] || dict[@"taskBaseInfo"] ||
+                                 data[@"taskInfo"] || dict[@"taskInfo"]);
+        if (!hasFarmSpecificField && !hasTaskLikeField &&
             (data[@"forestTasksNew"] || dict[@"forestTasksNew"] ||
-             data[@"taskGroupInfoList"] || dict[@"taskGroupInfoList"] ||
-             ([data[@"data"] isKindOfClass:NSDictionary.class] && data[@"data"][@"taskGroupInfoList"]) ||
              data[@"totalDiceCount"] != nil || dict[@"totalDiceCount"] != nil ||
              data[@"drawEntranceVO"] || dict[@"drawEntranceVO"])) {
             return;
@@ -9993,7 +10001,18 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
             NSDictionary *t = (NSDictionary *)rawTask;
             NSDictionary *baseInfo = [t[@"taskBaseInfo"] isKindOfClass:NSDictionary.class] ? t[@"taskBaseInfo"] : nil;
             id rawScene = t[@"sceneCode"] ?: t[@"iepSceneCode"] ?: baseInfo[@"sceneCode"];
-            if ([rawScene isKindOfClass:NSString.class] && [(NSString *)rawScene length] > 0) {
+            // [#12 修复] 淘宝下单领肥料任务的 sceneCode 可能来自 taobaoTaskParams.sceneId，
+            // 并带 ANTMANOR / MONOPOLY / LEYUAN 等前缀；另有一些任务以「下单/领肥料」为标题。
+            // 这类任务属于芭芭农场导流领奖任务，必须放行，否则 3.3.1 会误过滤导致「不做」。
+            NSString *sceneTitleHint = [NSString stringWithFormat:@"%@ %@ %@",
+                                        (t[@"title"] ?: @""), (t[@"taskTitle"] ?: @""),
+                                        ([baseInfo objectForKey:@"taskTitle"] ?: @"")];
+            BOOL isOrderFertilizerTask = ([sceneTitleHint containsString:@"下单"] ||
+                                          [sceneTitleHint containsString:@"肥料"] ||
+                                          [sceneTitleHint containsString:@"大额"] ||
+                                          (t[@"taobaoTaskParams"] != nil));
+            if (!isOrderFertilizerTask &&
+                [rawScene isKindOfClass:NSString.class] && [(NSString *)rawScene length] > 0) {
                 NSString *upperScene = [(NSString *)rawScene uppercaseString];
                 if ([upperScene hasPrefix:@"ANTFOREST"] ||
                     [upperScene hasPrefix:@"ANTAIFISH"] ||
@@ -10184,8 +10203,9 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                                 continue;
                             }
                             NSInteger retries = [gFarmTaskRetryCounts[retryKey] integerValue];
-                            if (retries >= 1) {
-                                NSLog(@"🌾 [芭芭农场] 任务【%@】(%@) 已尝试执行但服务端仍未完成，自动标记今日跳过避免重复刷屏", taskTitle, retryKey);
+                            // [#12 修复] 恢复 3.2.8 的重试阈值 3：下单领肥料类任务需服务端二次确认，1 次即跳过过于激进
+                            if (retries >= 3) {
+                                NSLog(@"🌾 [芭芭农场] 任务【%@】(%@) 已尝试执行 3 次但服务端仍未完成，自动标记今日跳过避免重复刷屏", taskTitle, retryKey);
                                 [gDailyFailedTasks addObject:taskKey];
                                 saveDailyTaskCache();
                                 continue;
@@ -10197,7 +10217,8 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                         NSInteger seconds = extractTaskBrowseSeconds(t, displayConfig ?: bizInfo, taskTitle);
                         if (seconds <= 0) {
                             BOOL isInstantAction = [actionType isEqualToString:@"TRIGGER"] || [actionType isEqualToString:@"ADD_HOME"] || [actionType isEqualToString:@"PUSH_SUBSCRIBE"];
-                            seconds = isInstantAction ? 0 : 3;
+                            // [#12 修复] 恢复 3.2.8 默认 15 秒（原 3.3.1 改为 3 秒），下单领肥料任务需足够停留供服务端确认
+                            seconds = isInstantAction ? 0 : 15;
                         }
                         id rawJump = displayConfig[@"targetUrl"] ?: bizInfo[@"targetUrl"] ?: bizInfo[@"jumpUrl"] ?: t[@"targetUrl"] ?: t[@"jumpUrl"];
                         NSString *jumpUrl = [rawJump isKindOfClass:NSString.class] ? (NSString *)rawJump : @"";
