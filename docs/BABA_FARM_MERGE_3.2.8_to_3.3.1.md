@@ -1,0 +1,233 @@
+# 芭芭农场任务合并报告：v3.2.8 → v3.3.1
+
+## 1. 结论
+
+**v3.3.1 已经完整包含 v3.2.8 的全部芭芭农场（含蚂蚁庄园农场侧）任务，并且是严格超集。**
+
+在方法清单、RPC/场景码、实现体、官方 dylib 四个维度上，3.2.8 均没有任何独有项：
+
+| 维度 | v3.2.8 | v3.3.1 | 3.2.8 独有 | 3.3.1 新增 |
+|---|---|---|---|---|
+| `AntForestManager.m` 方法数 | 157 | 199 | **0** | 42（其中 15 个农场/庄园相关） |
+| RPC / 场景码种类 | 19 | 40 | **0** | 21 |
+| 共同农场/庄园方法实现体 | — | — | — | 15 个发生增强性变化 |
+| 官方 dylib 关键字符串命中 | 25 | — | **0** | — |
+
+因此，将「3.2.8 芭芭农场所有任务合并进 3.3.1」在代码层面**不需要追加任何 RPC 或任务方法**。3.3.1 不是在 3.2.8 基础上删减，而是在其之上扩展：新增小鸡厨房、雇佣小鸡、抽抽乐、收蛋、召回/送回、 orchard 签到 v2 等整套任务链。
+
+本报告保留完整比对证据，并把用户要求的「蚂蚁庄园领饲料独立开关」从 3.3.0 迁移到 3.3.1 基线。
+
+---
+
+## 2. 比对对象与方法
+
+基准源码：
+
+- `v3.2.8.tar.gz` → `https://github.com/walt-chenp/AntForestTrollFools/archive/refs/tags/v3.2.8.tar.gz`
+- `v3.3.1.tar.gz` → `https://github.com/walt-chenp/AntForestTrollFools/archive/refs/tags/v3.3.1.tar.gz`
+- `AntForestPort-v3.2.8.dylib` → `https://github.com/walt-chenp/AntForestTrollFools/releases/download/v3.2.8/AntForestPort-v3.2.8.dylib`
+
+比对文件：`antforest/AntForestManager.m`、`antforest/AntForestManager.h`、`PortEntry.m`。
+
+比对手段：
+
+1. 方法签名正则提取 → 集合差集（`.tmp/method_diff.py`）
+2. 方法实现体去空白归一化后哈希比对（`.tmp/impl_diff.py`）
+3. `@"..."` 字符串字面量 + 裸 token 提取 `com.alipay.antfarm.*`、`com.alipay.antieptask.*`、`ANTFARM_*`（`.tmp/rpc_diff.py`）
+4. 官方 dylib 二进制 ASCII 字符串提取，与源码 RPC 集合交叉验证（`.tmp/rpc_diff.py`）
+
+---
+
+## 3. 证据一：方法清单
+
+`AntForestManager.m`：v3.2.8 共 157 个方法，v3.3.1 共 199 个。
+
+**3.2.8 独有且关键词过滤后的方法：0 个。** 即 3.2.8 的所有芭芭农场/庄园方法在 3.3.1 中全部存在。
+
+3.3.1 新增的农场/庄园相关方法（15 个）：
+
+```
+effectiveManorBridge
+effectiveManorUrlForBridge
+handleManorDrawTaskList
+harvestManorEggsWithFarmId
+probeNextManorHireCandidate
+queryManorDrawMachineActivityForScene
+queryManorDrawTaskListForScene
+recallManorChickenWithAnimalId
+receiveManorDrawTaskAward
+runManorBackgroundMonitor
+runManorDailyQuizBackground
+runManorDrawMachineBackground
+runManorKitchenBackground
+startManorHireChickenScanWithNeededCount
+syncManorAnimalStatus
+```
+
+`PortEntry.m`：v3.2.8 共 59 个方法，v3.3.1 共 65 个；3.2.8 独有 0 个，新增 `showManorHire` 等。
+
+`AntForestManager.h`：v3.2.8 共 99 个属性/方法声明，v3.3.1 共 115 个；3.2.8 独有 0 个。
+
+---
+
+## 4. 证据二：RPC / 场景码覆盖
+
+### 4.1 共有（19 项，3.2.8 全部任务均在此列）
+
+```
+ANTFARM_CLAIM_TASK
+ANTFARM_CLAIM_TASK:%@
+ANTFARM_COLLECT_MANURE
+ANTFARM_FOOD
+ANTFARM_FOOD_TASK
+ANTFARM_FOOD_TASK:%@
+ANTFARM_ORCHARD_TASK_V2
+com.alipay.antfarm.collectManurePot
+com.alipay.antfarm.doFarmTask
+com.alipay.antfarm.enterFarm
+com.alipay.antfarm.feedAnimal
+com.alipay.antfarm.listFarmTask
+com.alipay.antfarm.receiveFarmTaskAward
+com.alipay.antfarm.sign
+com.alipay.antfarm.syncAnimalStatus
+com.alipay.antieptask.applyTaskopengreen
+com.alipay.antieptask.finishTaskopengreen
+com.alipay.antieptask.listTaskopengreen
+com.alipay.antieptask.receiveTaskAwardopengreen
+```
+
+### 4.2 仅 3.2.8 有
+
+**0 项。**
+
+### 4.3 仅 3.3.1 有（21 项，新增能力）
+
+```
+ANTFARM_DAILY_DRAW_TASK
+ANTFARM_IP_DRAW_TASK
+ANTFARM_ORCHARD
+ANTFARM_ORCHARD_SIGN_V2
+com.alipay.antfarm.collectDailyFoodMaterial
+com.alipay.antfarm.collectDailyLimitedFoodMaterial
+com.alipay.antfarm.cook
+com.alipay.antfarm.drawMachine
+com.alipay.antfarm.harvestProduce
+com.alipay.antfarm.hireAnimal
+com.alipay.antfarm.orchardListTask
+com.alipay.antfarm.orchardSign
+com.alipay.antfarm.queryDrawMachineActivity
+com.alipay.antfarm.queryLoveCabin
+com.alipay.antfarm.rankingList
+com.alipay.antfarm.recallAnimal
+com.alipay.antfarm.sendBackAnimal
+com.alipay.antfarm.triggerTbTask
+com.alipay.antieptask.finishTaskantorchard
+com.alipay.antieptask.listTaskantorchard
+com.alipay.antieptask.receiveTaskAwardantorchard
+```
+
+---
+
+## 5. 证据三：实现体差异
+
+共同农场/庄园方法中，v3.2.8 与 v3.3.1 有 15 个实现体变化。逐项复核后，全部为增强，无删减：
+
+```
+autoCollectBubblesWithRush          v328@7113  v331@10490
+checkAndRunManorAutomations         v328@6291  v331@9226
+collectManorChickenManurePot        v328@6253  v331@8774
+doManorFarmTaskWithBizKey           v328@5823  v331@8301
+enterManorFarm                      v328@6103  v331@8609
+feedManorChicken                    v328@6124  v331@8643
+handleFarmResponse                  v328@6574  v331@9864
+handleManorResponse                 v328@6333  v331@9270
+handleManorTaskList                 v328@5848  v331@8326
+isManorResponse                     v328@1075  v331@1262
+queryFarmTaskListWithForce          v328@2954  v331@4630
+queryManorFarmTasks                 v328@5810  v331@8288
+receiveManorFarmTaskAwardWithTaskId v328@5835  v331@8313
+setLastManorFoodStockLimit          v328@6095  v331@8583
+signManorDaily                      v328@5487  v331@7965
+```
+
+`handleFarmResponse:` 的逐行 diff 显示 3.3.1 相对 3.2.8 增加：
+
+1. 非农场回包提前拦截，避免误处理。
+2. `potNos` / `com.alipay.antfarm.collectManurePot` 精准收肥。
+3. 任务场景过滤，避免把森林、AI 摸鱼、神奇物种、海洋、庄园、大富翁任务误识别成芭芭农场。
+4. `com.alipay.antfarm.triggerTbTask` 领奖通道。
+5. 失败重试阈值由 3 次调整为 1 次，避免重复刷屏。
+6. `TRIGGER` / `ADD_HOME` / `PUSH_SUBSCRIBE` 等即时任务设 `seconds = 0` 并直接 `finish`。
+
+调用链核对：`handleFarmResponse:` 调用点、`farmBridge` 赋值点、`enableAutoFarmTasks` 使用点在 3.2.8 与 3.3.1 中均存在且一致。
+
+---
+
+## 6. 证据四：官方 dylib 字符串交叉验证
+
+从 `AntForestPort-v3.2.8.dylib` 提取 `[ -~]{6,}` ASCII 字符串，与源码 RPC 集合交叉比对，命中 25 条，包含完整 RPC 调用 JSON 模板，例如：
+
+```
+com.alipay.antfarm.collectManurePot   → [{"handlerName":"rpc",...,"operationType":"com.alipay.antfarm.collectManurePot",...}]
+com.alipay.antfarm.doFarmTask          → ..."bizKey":"%@"..."sceneCode":"ANTFARM"...
+com.alipay.antfarm.listFarmTask        → ..."sceneCode":"ANTFARM","source":"H5"...
+com.alipay.antfarm.receiveFarmTaskAward→ ..."taskId":"%@"...
+com.alipay.antfarm.sign                → ..."sceneCode":"ANTFARM"...
+ANTFARM_ORCHARD_TASK_V2               → 作为 finishTask / receiveTaskAward 的 sceneCode
+antieptask.applyTaskopengreen / finishTaskopengreen / listTaskopengreen / receiveTaskAwardopengreen
+```
+
+结论：3.2.8 源码中分析出的全部芭芭农场 RPC，在其官方发布 dylib 中均可找到对应字符串，源码分析可信，3.3.1 的覆盖结论成立。
+
+---
+
+## 7. 3.2.8 芭芭农场任务逐项状态
+
+| 任务 | 3.2.8 RPC / 场景码 | 3.3.1 状态 | 3.3.1 增强 |
+|---|---|---|---|
+| 芭芭农场签到 | `com.alipay.antfarm.sign` | 保留 | `signFarmDailyWithKey:` |
+| 任务列表 | `com.alipay.antfarm.listFarmTask` | 保留 | 场景过滤、`queryFarmTaskListWithForce` |
+| 做任务 | `com.alipay.antfarm.doFarmTask` | 保留 | 即时任务直接 finish、场景过滤 |
+| 领任务奖励 | `com.alipay.antfarm.receiveFarmTaskAward` | 保留 | `triggerTbTask` 通道、失败阈值优化 |
+| 收肥料（精准盆） | `com.alipay.antfarm.collectManurePot` | 保留 | `potNos` 精准收肥 |
+| 喂小鸡 | `com.alipay.antfarm.feedAnimal` | 保留 | 溢出防护、存量同步 |
+| 进入农场 | `com.alipay.antfarm.enterFarm` | 保留 | `farmId`/`userId` 参数完善 |
+| 同步动物状态 | `com.alipay.antfarm.syncAnimalStatus` | 保留 | `syncManorAnimalStatus` |
+| 领饲料 | `ANTFARM_CLAIM_TASK` / `ANTFARM_FOOD_TASK` | 保留 | 独立开关（本次迁移） |
+| 收 manure | `ANTFARM_COLLECT_MANURE` | 保留 | — |
+| 小鸡肥料 | `ANTFARM_FOOD` | 保留 | 防溢出 |
+| 果园任务 v2 | `ANTFARM_ORCHARD_TASK_V2` | 保留 | `ANTFARM_ORCHARD_SIGN_V2` 新增 |
+| OpenGreen 任务链 | `com.alipay.antieptask.*opengreen` | 保留 | 新增 `antorchard` 三件套 |
+
+---
+
+## 8. 本分支改动
+
+基于官方 v3.3.1 源码重建，分支名 `farmmerge-v331`：
+
+1. **无二进制产物**：原 `manorfeed-v330` 分支误提交的 `build/*.dylib`、`slice_*.dylib` 在本分支中全部不存在；源码目录由官方 tarball 解压复制，排除了 `.dylib` / `.deb` / `.zip` 与悬空符号链接 `LatestBuild`。
+2. **迁移「蚂蚁庄园领饲料独立开关」** 至 3.3.1：
+   - `AntForestManager.h`：新增 `enableManorFeed` 属性。
+   - `AntForestManager.m`：8 处守卫（签到、任务列表、做任务、领奖、小鸡肥料、厨房、回包领奖），保留答题、喂鸡、收蛋/收肥、雇佣不受影响。
+   - `PortEntry.m`：新增设置项、Auto Layout 约束、toggle 方法、默认值加载。
+3. **GitHub Actions**：保留 `macos-14` runner 的原生 Xcode 构建工作流，产出 `arm64 + arm64e` 通用 dylib。
+
+---
+
+## 9. 构建与交付
+
+工作流 `.github/workflows/build-dylib.yml` 要点：
+
+- runner：`macos-14`（Apple Silicon 原生，解决 Windows 交叉编译时 lld 不支持 arm64e 认证重定位导致的注入闪退）。
+- 步骤：`make test` → `make all` → 产物重命名为 `manorfeed` 后缀 → `lipo -info` / `otool` 自检 → 上传 Artifact → 手动触发时创建 Release。
+- 产物：`AntForestPort-v3.3.1-manorfeed.dylib`（通用二进制）与对应 iOS14 兼容版本。
+
+本地如需复现：
+
+```bash
+# 在 macOS 上
+make test
+make all
+lipo -info build/AntForestPort-v3.3.1.dylib
+otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
+```

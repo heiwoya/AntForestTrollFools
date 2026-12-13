@@ -1,0 +1,88 @@
+name: Build AntForestPort dylib (manorfeed)
+
+# 触发方式：
+#  - 手动：Actions 页面 -> Run workflow
+#  - 推送：改动源码/构建脚本/本工作流后自动构建
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'PortEntry.m'
+      - 'antforest/**'
+      - 'Makefile'
+      - '.github/workflows/build-dylib.yml'
+
+# 需要写权限才能创建 Release
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # macos-14/15 自带完整 Xcode + iPhoneOS SDK，原生支持 arm64e 链式 fixups 与 ptrauth
+    # 这是 Windows 交叉编译链（lld 不认 AUTHENTICATED_POINTER）做不到的
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode and show toolchain
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+          echo "SDK = $(xcrun --sdk iphoneos --show-sdk-path)"
+          echo "CLANG = $(xcrun --sdk iphoneos --find clang)"
+          xcrun --sdk iphoneos --find clang --version
+
+      - name: Source-level tests
+        run: make test
+
+      # 用 Makefile 默认 VERSION 构建：内部会分别编译 arm64 / arm64e 再用 lipo 合成通用包，
+      # Xcode 原生 clang 正确处理 ptrauth 认证指针与 chained fixups。
+      - name: Build universal dylib (arm64 + arm64e) and iOS14 variant
+        run: make all
+
+      # 重命名为 manorfeed 后缀，避免和上游官方包同名、便于区分魔改版
+      - name: Rename outputs with manorfeed suffix
+        run: |
+          mv build/AntForestPort-v3.3.0.dylib        build/AntForestPort-v3.3.0-manorfeed.dylib
+          mv build/AntForestPort-v3.3.0-iOS14.dylib  build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+          ls -lh build/AntForestPort-v3.3.0-manorfeed*.dylib
+
+      - name: Inspect architectures and load commands
+        run: |
+          echo "--- 标准包架构 ---"
+          lipo -info build/AntForestPort-v3.3.0-manorfeed.dylib
+          echo "--- iOS14 包架构 ---"
+          lipo -info build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+          echo "--- Mach-O header ---"
+          otool -hv build/AntForestPort-v3.3.0-manorfeed.dylib | head -20
+          echo "--- 链式 fixups / 加密检查 ---"
+          otool -l build/AntForestPort-v3.3.0-manorfeed.dylib | grep -E 'LC_DYLD_CHAINED_FIXUPS|LC_DYLD_INFO_ONLY|LC_ENCRYPTION_INFO' || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AntForestPort-manorfeed
+          path: |
+            build/AntForestPort-v3.3.0-manorfeed.dylib
+            build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+          if-no-files-found: error
+          retention-days: 90
+
+      # 每次手动触发创建一个独立 tag 的 Release，避免 tag 冲突
+      - name: Create GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: manorfeed-${{ github.run_number }}
+          name: AntForestPort v3.3.0-manorfeed (run ${{ github.run_number }})
+          body: |
+            蚂蚁庄园领饲料独立开关版。由 GitHub Actions 在 macOS + Xcode 下原生构建，
+            产物为 arm64 + arm64e 通用 dylib，修复 Windows 交叉编译版 arm64e 切片注入闪退问题。
+          files: |
+            build/AntForestPort-v3.3.0-manorfeed.dylib
+            build/AntForestPort-v3.3.0-manorfeed-iOS14.dylib
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
