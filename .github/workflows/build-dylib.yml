@@ -19,9 +19,10 @@ permissions:
 
 jobs:
   build:
-    # macos-14/15 自带完整 Xcode + iPhoneOS SDK，原生支持 arm64e 链式 fixups 与 ptrauth
+    # macos-13 (Intel) 自带完整 Xcode + iPhoneOS SDK，原生支持 arm64/arm64e 链式 fixups 与 ptrauth
     # 这是 Windows 交叉编译链（lld 不认 AUTHENTICATED_POINTER）做不到的
-    runs-on: macos-14
+    # 不用 macos-14：该账户下会被映射为 macos-14-arm64-us-default 且报 "configuration not supported"
+    runs-on: macos-13
 
     steps:
       - name: Checkout
