@@ -1935,13 +1935,16 @@ static void installEarnEnergyCollector(id controller) {
     UIButton *manorTasks = [self settingsButtonWithTitle:@"蚂蚁庄园" detail:@"森林首页后台自动签到、小课堂答题、领饲料、召回/喂鸡、收蛋/收肥、小鸡厨房与雇佣小鸡" icon:@"oval.portrait.fill" action:nil];
     UISwitch *manorTasksSwitch = [[UISwitch alloc] init]; manorTasksSwitch.on = AntForestManager.sharedInstance.enableAutoManor; manorTasksSwitch.translatesAutoresizingMaskIntoConstraints = NO; [manorTasksSwitch addTarget:self action:@selector(toggleAutoManor:) forControlEvents:UIControlEventValueChanged]; [manorTasks addSubview:manorTasksSwitch];
     
+    UIButton *manorFeed = [self settingsButtonWithTitle:@"蚂蚁庄园领饲料" detail:@"独立开关；控制签到领饲料、做任务领饲料（防溢出）与小鸡厨房领食材做菜；关闭后仍保留小课堂答题、喂鸡、收蛋/收肥与雇佣" icon:@"leaf.fill" action:nil];
+    UISwitch *manorFeedSwitch = [[UISwitch alloc] init]; manorFeedSwitch.on = AntForestManager.sharedInstance.enableManorFeed; manorFeedSwitch.translatesAutoresizingMaskIntoConstraints = NO; [manorFeedSwitch addTarget:self action:@selector(toggleManorFeed:) forControlEvents:UIControlEventValueChanged]; [manorFeed addSubview:manorFeedSwitch];
+    
     UIButton *patrolNew = [self settingsButtonWithTitle:@"新版保护地（大富翁）" detail:@"森林首页后台自动完成巡护步数任务、领机会、掷骰子并确认事件" icon:@"dice.fill" action:nil];
     UISwitch *patrolNewSwitch = [[UISwitch alloc] init]; patrolNewSwitch.on = AntForestManager.sharedInstance.enableAutoPatrolNew; patrolNewSwitch.translatesAutoresizingMaskIntoConstraints = NO; [patrolNewSwitch addTarget:self action:@selector(toggleAutoPatrolNew:) forControlEvents:UIControlEventValueChanged]; [patrolNew addSubview:patrolNewSwitch];
     
     UIButton *ecoLife = [self settingsButtonWithTitle:@"光盘行动与绿色打卡" detail:@"森林首页后台自动绿色打卡与光盘行动（首次需手动光盘打卡1次缓存照片ID）" icon:@"fork.knife.circle.fill" action:nil];
     UISwitch *ecoLifeSwitch = [[UISwitch alloc] init]; ecoLifeSwitch.on = AntForestManager.sharedInstance.enableAutoEcoLife; ecoLifeSwitch.translatesAutoresizingMaskIntoConstraints = NO; [ecoLifeSwitch addTarget:self action:@selector(toggleAutoEcoLife:) forControlEvents:UIControlEventValueChanged]; [ecoLife addSubview:ecoLifeSwitch];
     
-    [contentView addSubview:quietTipCard]; [contentView addSubview:schedule]; [contentView addSubview:step]; [contentView addSubview:water]; [contentView addSubview:rainGrant]; [contentView addSubview:revive]; [contentView addSubview:earn]; [contentView addSubview:ocean]; [contentView addSubview:oceanTasks]; [contentView addSubview:reward]; [contentView addSubview:aiFish]; [contentView addSubview:dodoTasks]; [contentView addSubview:farmTasks]; [contentView addSubview:manorTasks]; [contentView addSubview:patrolNew]; [contentView addSubview:ecoLife];
+    [contentView addSubview:quietTipCard]; [contentView addSubview:schedule]; [contentView addSubview:step]; [contentView addSubview:water]; [contentView addSubview:rainGrant]; [contentView addSubview:revive]; [contentView addSubview:earn]; [contentView addSubview:ocean]; [contentView addSubview:oceanTasks]; [contentView addSubview:reward]; [contentView addSubview:aiFish]; [contentView addSubview:dodoTasks]; [contentView addSubview:farmTasks]; [contentView addSubview:manorTasks]; [contentView addSubview:manorFeed]; [contentView addSubview:patrolNew]; [contentView addSubview:ecoLife];
     [NSLayoutConstraint activateConstraints:@[
         [contentView.topAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.topAnchor],
         [contentView.leadingAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.leadingAnchor],
@@ -1963,7 +1966,8 @@ static void installEarnEnergyCollector(id controller) {
         [dodoTasks.topAnchor constraintEqualToAnchor:aiFish.bottomAnchor constant:12], [dodoTasks.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [dodoTasks.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [dodoTasks.heightAnchor constraintEqualToConstant:70],
         [farmTasks.topAnchor constraintEqualToAnchor:dodoTasks.bottomAnchor constant:12], [farmTasks.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [farmTasks.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [farmTasks.heightAnchor constraintEqualToConstant:70],
         [manorTasks.topAnchor constraintEqualToAnchor:farmTasks.bottomAnchor constant:12], [manorTasks.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [manorTasks.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [manorTasks.heightAnchor constraintEqualToConstant:70],
-        [patrolNew.topAnchor constraintEqualToAnchor:manorTasks.bottomAnchor constant:12], [patrolNew.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [patrolNew.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [patrolNew.heightAnchor constraintEqualToConstant:70],
+        [manorFeed.topAnchor constraintEqualToAnchor:manorTasks.bottomAnchor constant:12], [manorFeed.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [manorFeed.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [manorFeed.heightAnchor constraintEqualToConstant:70],
+        [patrolNew.topAnchor constraintEqualToAnchor:manorFeed.bottomAnchor constant:12], [patrolNew.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [patrolNew.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [patrolNew.heightAnchor constraintEqualToConstant:70],
         [ecoLife.topAnchor constraintEqualToAnchor:patrolNew.bottomAnchor constant:12], [ecoLife.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [ecoLife.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [ecoLife.heightAnchor constraintEqualToConstant:70],
         [ecoLife.bottomAnchor constraintEqualToAnchor:contentView.bottomAnchor constant:-24],
         
@@ -1976,6 +1980,7 @@ static void installEarnEnergyCollector(id controller) {
         [dodoTasksSwitch.trailingAnchor constraintEqualToAnchor:dodoTasks.trailingAnchor constant:-18], [dodoTasksSwitch.centerYAnchor constraintEqualToAnchor:dodoTasks.centerYAnchor],
         [farmTasksSwitch.trailingAnchor constraintEqualToAnchor:farmTasks.trailingAnchor constant:-18], [farmTasksSwitch.centerYAnchor constraintEqualToAnchor:farmTasks.centerYAnchor],
         [manorTasksSwitch.trailingAnchor constraintEqualToAnchor:manorTasks.trailingAnchor constant:-18], [manorTasksSwitch.centerYAnchor constraintEqualToAnchor:manorTasks.centerYAnchor],
+        [manorFeedSwitch.trailingAnchor constraintEqualToAnchor:manorFeed.trailingAnchor constant:-18], [manorFeedSwitch.centerYAnchor constraintEqualToAnchor:manorFeed.centerYAnchor],
         [patrolNewSwitch.trailingAnchor constraintEqualToAnchor:patrolNew.trailingAnchor constant:-18], [patrolNewSwitch.centerYAnchor constraintEqualToAnchor:patrolNew.centerYAnchor],
         [ecoLifeSwitch.trailingAnchor constraintEqualToAnchor:ecoLife.trailingAnchor constant:-18], [ecoLifeSwitch.centerYAnchor constraintEqualToAnchor:ecoLife.centerYAnchor],
     ]];
@@ -2065,6 +2070,7 @@ static void installEarnEnergyCollector(id controller) {
 - (void)toggleAutoDodoTasks:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoDodoTasks = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoDodoTasks"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"神奇物种 · 自动任务已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoFarmTasks:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoFarmTasks = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoFarmTasks"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"芭芭农场 · 做任务集肥料已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoManor:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoManor = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoManor"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"蚂蚁庄园 · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
+- (void)toggleManorFeed:(UISwitch *)sender { AntForestManager.sharedInstance.enableManorFeed = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableManorFeed"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"蚂蚁庄园 · 领饲料已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoPatrolNew:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoPatrolNew = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoPatrolNew"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"新版保护地（大富翁） · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoEcoLife:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoEcoLife = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoEcoLife"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"光盘行动与绿色打卡 · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
@@ -2824,6 +2830,7 @@ static void initializeManager(void) {
     manager.enableAutoDodoTasks = [defaults objectForKey:@"enableAutoDodoTasks"] ? [defaults boolForKey:@"enableAutoDodoTasks"] : YES;
     manager.enableAutoFarmTasks = [defaults objectForKey:@"enableAutoFarmTasks"] ? [defaults boolForKey:@"enableAutoFarmTasks"] : YES;
     manager.enableAutoManor = [defaults objectForKey:@"enableAutoManor"] ? [defaults boolForKey:@"enableAutoManor"] : YES;
+    manager.enableManorFeed = [defaults objectForKey:@"enableManorFeed"] ? [defaults boolForKey:@"enableManorFeed"] : YES;
     manager.enableAutoPatrol = NO;
     manager.enableAutoPatrolNew = [defaults objectForKey:@"enableAutoPatrolNew"] ? [defaults boolForKey:@"enableAutoPatrolNew"] : YES;
     manager.enableAutoEcoLife = [defaults objectForKey:@"enableAutoEcoLife"] ? [defaults boolForKey:@"enableAutoEcoLife"] : YES;
