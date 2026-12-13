@@ -7963,7 +7963,7 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)signManorDaily {
-    if (!self.enableAutoManor || !self.enableManorFeed) return;
+    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorSign) return;
     
     NSString *today = getCurrentDateString();
     NSString *lastSignDate = [[NSUserDefaults standardUserDefaults] stringForKey:@"lastManorSignDate"];
@@ -8160,7 +8160,7 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)answerManorClassroomQuestion {
-    if (!self.enableAutoManor) return;
+    if (!self.enableAutoManor || !self.enableManorQuiz) return;
     
     NSString *today = getCurrentDateString();
     NSString *lastAnswerDate = [[NSUserDefaults standardUserDefaults] stringForKey:@"lastManorAnswerDate"];
@@ -8271,23 +8271,23 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)queryManorTaskList {
-    if (!self.enableAutoManor || !self.enableManorFeed) return;
+    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed) return;
     // 庄园常规推广任务服务端不支持RPC直接调用，无需强行呼出抽屉面板打扰用户
 }
 
 - (void)finishManorTask:(NSString *)taskType sceneCode:(NSString *)sceneCode taskTitle:(NSString *)title {
-    if (!self.enableAutoManor || !self.enableManorFeed || !taskType.length) return;
+    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed || !taskType.length) return;
     [self doManorFarmTaskWithBizKey:taskType];
 }
 
 - (void)receiveManorTaskAward:(NSString *)taskType sceneCode:(NSString *)sceneCode taskTitle:(NSString *)title awardName:(NSString *)awardName {
-    if (!self.enableAutoManor || !self.enableManorFeed || !taskType.length) return;
+    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed || !taskType.length) return;
     [self receiveManorFarmTaskAwardWithTaskId:taskType title:title];
 }
 
 - (void)queryManorFarmTasks {
     if (!isWithinTaskActiveHours()) return;
-    if (!self.enableAutoManor || !self.enableManorFeed) return;
+    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed) return;
     PSDJsBridge *bridge = (self.manorBridge && self.manorBridge != self.jsBridge) ? self.manorBridge : self.jsBridge;
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -8299,7 +8299,7 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)doManorFarmTaskWithBizKey:(NSString *)bizKey {
-    if (!self.enableAutoManor || !bizKey.length) return;
+    if (!self.enableAutoManor || !self.enableManorTaskFeed || !bizKey.length) return;
     PSDJsBridge *bridge = (self.manorBridge && self.manorBridge != self.jsBridge) ? self.manorBridge : self.jsBridge;
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -8311,7 +8311,7 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)receiveManorFarmTaskAwardWithTaskId:(NSString *)taskId title:(NSString *)title {
-    if (!self.enableAutoManor || !taskId.length) return;
+    if (!self.enableAutoManor || !self.enableManorTaskFeed || !taskId.length) return;
     PSDJsBridge *bridge = (self.manorBridge && self.manorBridge != self.jsBridge) ? self.manorBridge : self.jsBridge;
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -8641,7 +8641,7 @@ static NSTimeInterval sLastManorSubFarmReceivedAt = 0;
 }
 
 - (void)feedManorChicken {
-    if (!self.enableAutoManor) return;
+    if (!self.enableAutoManor || !self.enableManorFeedChicken) return;
     if (self.isManorChickenEating) {
         [self recordStage:@"蚂蚁庄园：小鸡当前正在进食中，暂无需投喂"];
         return;
@@ -8772,7 +8772,7 @@ static NSTimeInterval sLastManorSubFarmReceivedAt = 0;
 }
 
 - (void)collectManorChickenManurePot:(NSString *)potNo {
-    if (!self.enableAutoManor || !potNo.length) return;
+    if (!self.enableAutoManor || !self.enableManorManure || !potNo.length) return;
     PSDJsBridge *bridge = (self.manorBridge && self.manorBridge != self.jsBridge) ? self.manorBridge : self.jsBridge;
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -8806,7 +8806,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)runManorDailyQuizBackground {
-    if (!self.enableAutoManor || !isWithinTaskActiveHours()) return;
+    if (!self.enableAutoManor || !self.enableManorQuiz || !isWithinTaskActiveHours()) return;
     NSString *today = getCurrentDateString();
     if ([sManorQuizDoneDate isEqualToString:today]) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
@@ -8821,7 +8821,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)runManorKitchenBackground {
-    if (!self.enableAutoManor || !self.enableManorFeed || !isWithinTaskActiveHours()) return;
+    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorKitchen || !isWithinTaskActiveHours()) return;
     NSString *today = getCurrentDateString();
     if ([sManorKitchenDoneDate isEqualToString:today]) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
@@ -8847,7 +8847,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)harvestManorEggsWithFarmId:(NSString *)farmId {
-    if (!self.enableAutoManor || !farmId.length) return;
+    if (!self.enableAutoManor || !self.enableManorEgg || !farmId.length) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     static NSTimeInterval sLastHarvestTime = 0;
@@ -8861,7 +8861,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)recallManorChickenWithAnimalId:(NSString *)animalId currentFarmId:(NSString *)currentFarmId masterFarmId:(NSString *)masterFarmId locationType:(NSString *)locationType masterUserId:(NSString *)masterUserId {
-    if (!self.enableAutoManor || !animalId.length) return;
+    if (!self.enableAutoManor || !self.enableManorRecall || !animalId.length) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     static NSTimeInterval sLastRecallTime = 0;
@@ -8885,7 +8885,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)startManorHireChickenScanWithNeededCount:(NSInteger)neededCount {
-    if (!self.enableAutoManor || isEnergyPriorityQuietWindow() || neededCount <= 0) return;
+    if (!self.enableAutoManor || !self.enableManorHire || isEnergyPriorityQuietWindow() || neededCount <= 0) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -8928,7 +8928,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)probeNextManorHireCandidate {
-    if (!self.enableAutoManor || sManorHireNeededCount <= 0 || !sManorHireCandidateQueue.count) return;
+    if (!self.enableAutoManor || !self.enableManorHire || sManorHireNeededCount <= 0 || !sManorHireCandidateQueue.count) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     NSString *uid = [sManorHireCandidateQueue firstObject];
@@ -8949,7 +8949,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)collectManorChickenManure {
-    if (!self.enableAutoManor) return;
+    if (!self.enableAutoManor || !self.enableManorManure) return;
     
     NSString *today = getCurrentDateString();
     if ([self.lastManorManureCollectDate isEqualToString:today]) {
@@ -9038,7 +9038,7 @@ static BOOL isSafeManorDrawTask(NSString *bizKey, NSString *title, NSString *des
 }
 
 - (void)queryManorDrawTaskListForScene:(NSString *)taskSceneCode {
-    if (!self.enableAutoManor || !taskSceneCode.length || !isWithinTaskActiveHours()) return;
+    if (!self.enableAutoManor || !self.enableManorDraw || !taskSceneCode.length || !isWithinTaskActiveHours()) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     BOOL isIP = [taskSceneCode containsString:@"IP"];
@@ -9051,7 +9051,7 @@ static BOOL isSafeManorDrawTask(NSString *bizKey, NSString *title, NSString *des
 }
 
 - (void)queryManorDrawMachineActivityForScene:(NSString *)scene otherScene:(NSString *)otherScene {
-    if (!self.enableAutoManor || !scene.length || !isWithinTaskActiveHours()) return;
+    if (!self.enableAutoManor || !self.enableManorDraw || !scene.length || !isWithinTaskActiveHours()) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     BOOL isIP = [scene containsString:@"ip"];
@@ -9063,7 +9063,7 @@ static BOOL isSafeManorDrawTask(NSString *bizKey, NSString *title, NSString *des
 }
 
 - (void)receiveManorDrawTaskAward:(NSString *)taskId awardType:(NSString *)awardType taskSceneCode:(NSString *)taskSceneCode title:(NSString *)title {
-    if (!self.enableAutoManor || !taskId.length || !taskSceneCode.length) return;
+    if (!self.enableAutoManor || !self.enableManorDraw || !taskId.length || !taskSceneCode.length) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     NSString *ts = [NSString stringWithFormat:@"%ld", (long)([[NSDate date] timeIntervalSince1970] * 1000)];
@@ -9075,7 +9075,7 @@ static BOOL isSafeManorDrawTask(NSString *bizKey, NSString *title, NSString *des
 }
 
 - (void)runManorDrawMachineBackground {
-    if (!self.enableAutoManor || !isWithinTaskActiveHours()) return;
+    if (!self.enableAutoManor || !self.enableManorDraw || !isWithinTaskActiveHours()) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];

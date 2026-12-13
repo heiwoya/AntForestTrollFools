@@ -1129,6 +1129,11 @@ static void installEarnEnergyCollector(id controller) {
 @property (nonatomic, strong) UISearchController *searchController;
 @end
 
+@interface AntForestManorTasksPanel : UIViewController <UITableViewDataSource, UITableViewDelegate>
+@property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) NSArray<NSDictionary *> *taskSections;
+@end
+
 @interface AntForestWaterPanel : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchResultsUpdating>
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) NSArray<NSString *> *friendIds;
@@ -2025,6 +2030,79 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
 }
 @end
 
+@implementation AntForestManorTasksPanel
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = @"蚂蚁庄园 · 任务开关";
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.taskSections = @[
+        @{@"header":@"领饲料（以下三项还需打开总设置里的「蚂蚁庄园领饲料」父开关）", @"rows":@[
+            @{@"key":@"enableManorSign", @"title":@"签到领饲料", @"detail":@"每日自动签到领 180g 饲料"},
+            @{@"key":@"enableManorTaskFeed", @"title":@"做任务领饲料", @"detail":@"自动做庄园任务领饲料，背包满自动停（防溢出）"},
+            @{@"key":@"enableManorKitchen", @"title":@"小鸡厨房做菜", @"detail":@"自动领食材并做菜，产出饲料"},
+        ]},
+        @{@"header":@"答题与抽奖", @"rows":@[
+            @{@"key":@"enableManorQuiz", @"title":@"小课堂答题", @"detail":@"每日小课堂自动答题，稳拿饲料"},
+            @{@"key":@"enableManorDraw", @"title":@"装扮抽抽乐", @"detail":@"自动完成抽抽乐任务领抽奖次数并抽奖"},
+        ]},
+        @{@"header":@"小鸡日常照看", @"rows":@[
+            @{@"key":@"enableManorFeedChicken", @"title":@"喂小鸡", @"detail":@"饭盆空时自动投喂"},
+            @{@"key":@"enableManorEgg", @"title":@"收鸡蛋", @"detail":@"爱心蛋成熟后自动收取"},
+            @{@"key":@"enableManorManure", @"title":@"收肥料", @"detail":@"自动收小鸡肥与肥料罐"},
+            @{@"key":@"enableManorRecall", @"title":@"召回小鸡", @"detail":@"小鸡被拉去芭芭农场或好友家时自动召回"},
+            @{@"key":@"enableManorHire", @"title":@"雇佣小鸡", @"detail":@"自动雇佣好友小鸡补满打工位（好友名单在「雇佣好友」里选）"},
+        ]},
+    ];
+    self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
+    self.tableView.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.tableView];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.tableView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+    ]];
+}
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self.tableView reloadData]; }
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.taskSections.count; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return [self.taskSections[section][@"rows"] count];
+}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    return self.taskSections[section][@"header"];
+}
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 62; }
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *row = self.taskSections[indexPath.section][@"rows"][indexPath.row];
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"manorTaskSwitchCell"];
+    if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"manorTaskSwitchCell"];
+    cell.textLabel.text = row[@"title"];
+    cell.detailTextLabel.text = row[@"detail"];
+    cell.detailTextLabel.numberOfLines = 2;
+    cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
+    UISwitch *sw = [[UISwitch alloc] init];
+    sw.on = [[AntForestManager.sharedInstance valueForKey:row[@"key"]] boolValue];
+    sw.tag = 2000 + indexPath.section * 100 + indexPath.row;
+    [sw addTarget:self action:@selector(taskSwitchChanged:) forControlEvents:UIControlEventValueChanged];
+    cell.accessoryView = sw;
+    return cell;
+}
+- (void)taskSwitchChanged:(UISwitch *)sender {
+    NSInteger section = (sender.tag - 2000) / 100;
+    NSInteger rowIdx = (sender.tag - 2000) % 100;
+    NSDictionary *row = self.taskSections[section][@"rows"][rowIdx];
+    NSString *key = row[@"key"];
+    [AntForestManager.sharedInstance setValue:@(sender.on) forKey:key];
+    [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:key];
+    [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"蚂蚁庄园 · %@已%@", row[@"title"], sender.on ? @"开启" : @"关闭"]];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+}
+@end
+
 @implementation AntForestStepSimulatorPanel
 
 - (void)viewDidLoad {
@@ -2200,7 +2278,8 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
     UIButton *farmTasks = [self settingsButtonWithTitle:@"芭芭农场（做任务集肥料）" detail:@"森林首页后台自动签到、领小鸡肥与做部分浏览/抽奖任务（进农场可补做更多）" icon:@"leaf.circle.fill" action:nil];
     UISwitch *farmTasksSwitch = [[UISwitch alloc] init]; farmTasksSwitch.on = AntForestManager.sharedInstance.enableAutoFarmTasks; farmTasksSwitch.translatesAutoresizingMaskIntoConstraints = NO; [farmTasksSwitch addTarget:self action:@selector(toggleAutoFarmTasks:) forControlEvents:UIControlEventValueChanged]; [farmTasks addSubview:farmTasksSwitch];
     
-    UIButton *manorTasks = [self settingsButtonWithTitle:@"蚂蚁庄园" detail:@"随后台循环持续监控喂食、召回、驱赶、补雇与收蛋/收肥，活跃期自动签到/答题/厨房/抽抽乐任务/领饲料" icon:@"oval.portrait.fill" action:nil];
+    UIButton *manorTasks = [self settingsButtonWithTitle:@"蚂蚁庄园" detail:@"点击展开全部任务并为每项单独开关；右侧总开关一键启停整个庄园" icon:@"oval.portrait.fill" action:nil];
+    [manorTasks addTarget:self action:@selector(showManorTasks) forControlEvents:UIControlEventTouchUpInside];
     UISwitch *manorTasksSwitch = [[UISwitch alloc] init]; manorTasksSwitch.on = AntForestManager.sharedInstance.enableAutoManor; manorTasksSwitch.translatesAutoresizingMaskIntoConstraints = NO; [manorTasksSwitch addTarget:self action:@selector(toggleAutoManor:) forControlEvents:UIControlEventValueChanged]; [manorTasks addSubview:manorTasksSwitch];
     
     UIButton *manorFeed = [self settingsButtonWithTitle:@"蚂蚁庄园领饲料" detail:@"独立开关；控制签到领饲料、做任务领饲料（防溢出）与小鸡厨房领食材做菜；关闭后仍保留小课堂答题、喂鸡、收蛋/收肥与雇佣" icon:@"leaf.fill" action:nil];
@@ -2308,6 +2387,7 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
 - (void)showWater { [self.navigationController pushViewController:[[AntForestWaterPanel alloc] init] animated:YES]; }
 - (void)showRainGrant { [self.navigationController pushViewController:[[AntForestRainGrantPanel alloc] init] animated:YES]; }
 - (void)showManorHire { [self.navigationController pushViewController:[[AntForestManorHirePanel alloc] init] animated:YES]; }
+- (void)showManorTasks { [self.navigationController pushViewController:[[AntForestManorTasksPanel alloc] init] animated:YES]; }
 - (void)updateRewardButtonDetail {
     if (!self.rewardButton) return;
     UILabel *detailLabel = (UILabel *)[self.rewardButton viewWithTag:1002];
@@ -3120,6 +3200,9 @@ static void initializeManager(void) {
     manager.enableAutoFarmTasks = [defaults objectForKey:@"enableAutoFarmTasks"] ? [defaults boolForKey:@"enableAutoFarmTasks"] : YES;
     manager.enableAutoManor = [defaults objectForKey:@"enableAutoManor"] ? [defaults boolForKey:@"enableAutoManor"] : YES;
     manager.enableManorFeed = [defaults objectForKey:@"enableManorFeed"] ? [defaults boolForKey:@"enableManorFeed"] : YES;
+    for (NSString *manorSwitchKey in @[@"enableManorSign", @"enableManorTaskFeed", @"enableManorKitchen", @"enableManorQuiz", @"enableManorDraw", @"enableManorFeedChicken", @"enableManorEgg", @"enableManorManure", @"enableManorRecall", @"enableManorHire"]) {
+        [manager setValue:@([defaults objectForKey:manorSwitchKey] ? [defaults boolForKey:manorSwitchKey] : YES) forKey:manorSwitchKey];
+    }
     manager.enableAutoPatrol = NO;
     manager.enableAutoPatrolNew = [defaults objectForKey:@"enableAutoPatrolNew"] ? [defaults boolForKey:@"enableAutoPatrolNew"] : YES;
     manager.enableAutoEcoLife = [defaults objectForKey:@"enableAutoEcoLife"] ? [defaults boolForKey:@"enableAutoEcoLife"] : YES;

@@ -83,6 +83,16 @@ NS_ASSUME_NONNULL_BEGIN
 @property (assign, nonatomic) BOOL enableAutoFarmTasks; // 芭芭农场做任务集肥料与小鸡肥料自动领取
 @property (assign, nonatomic) BOOL enableAutoManor; // 蚂蚁庄园全自动日常（签到、小课堂答题、领饲料、喂小鸡与收肥料）
 @property (assign, nonatomic) BOOL enableManorFeed; // 蚂蚁庄园·领饲料独立开关（签到领饲料、做任务领饲料防溢出与小鸡厨房领食材做菜）
+@property (assign, nonatomic) BOOL enableManorSign; // 蚂蚁庄园·签到领饲料独立开关
+@property (assign, nonatomic) BOOL enableManorTaskFeed; // 蚂蚁庄园·做任务领饲料（防溢出）独立开关
+@property (assign, nonatomic) BOOL enableManorKitchen; // 蚂蚁庄园·小鸡厨房领食材做菜独立开关
+@property (assign, nonatomic) BOOL enableManorQuiz; // 蚂蚁庄园·小课堂答题独立开关
+@property (assign, nonatomic) BOOL enableManorDraw; // 蚂蚁庄园·装扮抽抽乐独立开关
+@property (assign, nonatomic) BOOL enableManorFeedChicken; // 蚂蚁庄园·喂小鸡独立开关
+@property (assign, nonatomic) BOOL enableManorEgg; // 蚂蚁庄园·收鸡蛋独立开关
+@property (assign, nonatomic) BOOL enableManorManure; // 蚂蚁庄园·收肥料（小鸡肥/肥料罐）独立开关
+@property (assign, nonatomic) BOOL enableManorRecall; // 蚂蚁庄园·召回小鸡独立开关
+@property (assign, nonatomic) BOOL enableManorHire; // 蚂蚁庄园·雇佣好友小鸡独立开关
 @property (assign, nonatomic) BOOL enableAutoEcoLife; // 光盘行动与绿色生活打卡（森林首页后台纯 RPC）
 @property (nonatomic, weak) id manorBridge; // 蚂蚁庄园 H5 Bridge
 @property (nonatomic, copy) NSString *manorH5Url; // 蚂蚁庄园当前 URL
