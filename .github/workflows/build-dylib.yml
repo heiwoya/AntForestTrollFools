@@ -36,13 +36,15 @@ jobs:
           echo "CLANG = $(xcrun --sdk iphoneos --find clang)"
           xcrun --sdk iphoneos --find clang --version
 
-      - name: Source-level tests
-        run: make test
-
       # 用 Makefile 默认 VERSION 构建：内部会分别编译 arm64 / arm64e 再用 lipo 合成通用包，
       # Xcode 原生 clang 正确处理 ptrauth 认证指针与 chained fixups。
       - name: Build universal dylib (arm64 + arm64e) and iOS14 variant
         run: make all
+
+      # 自检脚本 check_manor_automation_paths.sh 的第 4 段会校验 build/*.dylib 产物存在，
+      # 因此必须在 make all 产出 dylib 之后再跑 make test，否则干净 checkout 下必然失败。
+      - name: Source-level tests (post-build)
+        run: make test
 
       # 重命名为 manorfeed 后缀，避免和上游官方包同名、便于区分魔改版
       - name: Rename outputs with manorfeed suffix
