@@ -7963,7 +7963,7 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)signManorDaily {
-    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorSign) return;
+    if (!self.enableAutoManor || !self.enableManorSign) return;
     
     NSString *today = getCurrentDateString();
     NSString *lastSignDate = [[NSUserDefaults standardUserDefaults] stringForKey:@"lastManorSignDate"];
@@ -8271,23 +8271,23 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
 }
 
 - (void)queryManorTaskList {
-    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed) return;
+    if (!self.enableAutoManor || !self.enableManorTaskFeed) return;
     // 庄园常规推广任务服务端不支持RPC直接调用，无需强行呼出抽屉面板打扰用户
 }
 
 - (void)finishManorTask:(NSString *)taskType sceneCode:(NSString *)sceneCode taskTitle:(NSString *)title {
-    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed || !taskType.length) return;
+    if (!self.enableAutoManor || !self.enableManorTaskFeed || !taskType.length) return;
     [self doManorFarmTaskWithBizKey:taskType];
 }
 
 - (void)receiveManorTaskAward:(NSString *)taskType sceneCode:(NSString *)sceneCode taskTitle:(NSString *)title awardName:(NSString *)awardName {
-    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed || !taskType.length) return;
+    if (!self.enableAutoManor || !self.enableManorTaskFeed || !taskType.length) return;
     [self receiveManorFarmTaskAwardWithTaskId:taskType title:title];
 }
 
 - (void)queryManorFarmTasks {
     if (!isWithinTaskActiveHours()) return;
-    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorTaskFeed) return;
+    if (!self.enableAutoManor || !self.enableManorTaskFeed) return;
     PSDJsBridge *bridge = (self.manorBridge && self.manorBridge != self.jsBridge) ? self.manorBridge : self.jsBridge;
     if (!bridge) return;
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
@@ -8821,7 +8821,7 @@ static NSUInteger sManorHireProbeToken = 0;
 }
 
 - (void)runManorKitchenBackground {
-    if (!self.enableAutoManor || !self.enableManorFeed || !self.enableManorKitchen || !isWithinTaskActiveHours()) return;
+    if (!self.enableAutoManor || !self.enableManorKitchen || !isWithinTaskActiveHours()) return;
     NSString *today = getCurrentDateString();
     if ([sManorKitchenDoneDate isEqualToString:today]) return;
     PSDJsBridge *bridge = [self effectiveManorBridge];
@@ -9788,9 +9788,9 @@ static BOOL isSafeManorDrawTask(NSString *bizKey, NSString *title, NSString *des
             }
         }
         
-        // E. 领饲料奖励回包处理 (receiveFarmTaskAward) —— 受「蚂蚁庄园领饲料」独立开关控制
+        // E. 领饲料奖励回包处理 (receiveFarmTaskAward)
         NSString *opType = [NSString stringWithFormat:@"%@", dict[@"operationType"] ?: (resData[@"operationType"] ?: (self.lastRpcOperationType ?: @""))];
-        if (self.enableManorFeed && (resData[@"haveAddFoodStock"] || [opType containsString:@"receiveFarmTaskAward"])) {
+        if (resData[@"haveAddFoodStock"] || [opType containsString:@"receiveFarmTaskAward"]) {
             NSInteger addFood = [resData[@"haveAddFoodStock"] integerValue];
             NSInteger curFood = [resData[@"foodStock"] integerValue];
             if (addFood > 0) {

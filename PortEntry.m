@@ -2036,7 +2036,10 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
     self.title = @"蚂蚁庄园 · 任务开关";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
     self.taskSections = @[
-        @{@"header":@"领饲料（以下三项还需打开总设置里的「蚂蚁庄园领饲料」父开关）", @"rows":@[
+        @{@"header":@"总开关", @"rows":@[
+            @{@"key":@"enableAutoManor", @"title":@"蚂蚁庄园总开关", @"detail":@"关闭后整个蚂蚁庄园所有任务全部停止，开启后再由下列子开关细分控制"},
+        ]},
+        @{@"header":@"领饲料", @"rows":@[
             @{@"key":@"enableManorSign", @"title":@"签到领饲料", @"detail":@"每日自动签到领 180g 饲料"},
             @{@"key":@"enableManorTaskFeed", @"title":@"做任务领饲料", @"detail":@"自动做庄园任务领饲料，背包满自动停（防溢出）"},
             @{@"key":@"enableManorKitchen", @"title":@"小鸡厨房做菜", @"detail":@"自动领食材并做菜，产出饲料"},
@@ -2278,12 +2281,7 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
     UIButton *farmTasks = [self settingsButtonWithTitle:@"芭芭农场（做任务集肥料）" detail:@"森林首页后台自动签到、领小鸡肥与做部分浏览/抽奖任务（进农场可补做更多）" icon:@"leaf.circle.fill" action:nil];
     UISwitch *farmTasksSwitch = [[UISwitch alloc] init]; farmTasksSwitch.on = AntForestManager.sharedInstance.enableAutoFarmTasks; farmTasksSwitch.translatesAutoresizingMaskIntoConstraints = NO; [farmTasksSwitch addTarget:self action:@selector(toggleAutoFarmTasks:) forControlEvents:UIControlEventValueChanged]; [farmTasks addSubview:farmTasksSwitch];
     
-    UIButton *manorTasks = [self settingsButtonWithTitle:@"蚂蚁庄园" detail:@"点击展开全部任务并为每项单独开关；右侧总开关一键启停整个庄园" icon:@"oval.portrait.fill" action:nil];
-    [manorTasks addTarget:self action:@selector(showManorTasks) forControlEvents:UIControlEventTouchUpInside];
-    UISwitch *manorTasksSwitch = [[UISwitch alloc] init]; manorTasksSwitch.on = AntForestManager.sharedInstance.enableAutoManor; manorTasksSwitch.translatesAutoresizingMaskIntoConstraints = NO; [manorTasksSwitch addTarget:self action:@selector(toggleAutoManor:) forControlEvents:UIControlEventValueChanged]; [manorTasks addSubview:manorTasksSwitch];
-    
-    UIButton *manorFeed = [self settingsButtonWithTitle:@"蚂蚁庄园领饲料" detail:@"独立开关；控制签到领饲料、做任务领饲料（防溢出）与小鸡厨房领食材做菜；关闭后仍保留小课堂答题、喂鸡、收蛋/收肥与雇佣" icon:@"leaf.fill" action:nil];
-    UISwitch *manorFeedSwitch = [[UISwitch alloc] init]; manorFeedSwitch.on = AntForestManager.sharedInstance.enableManorFeed; manorFeedSwitch.translatesAutoresizingMaskIntoConstraints = NO; [manorFeedSwitch addTarget:self action:@selector(toggleManorFeed:) forControlEvents:UIControlEventValueChanged]; [manorFeed addSubview:manorFeedSwitch];
+    UIButton *manorTasks = [self settingsButtonWithTitle:@"蚂蚁庄园" detail:@"点击展开全部任务与总开关；含签到、答题、厨房、抽抽乐、领饲料、喂鸡、收蛋/收肥、召回与雇佣" icon:@"oval.portrait.fill" action:@selector(showManorTasks)];
     
     NSUInteger manorHireCount = AntForestManager.sharedInstance.manorHireFriendIds.count;
     NSString *manorHireDetail = manorHireCount > 0
@@ -2298,7 +2296,7 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
     UIButton *ecoLife = [self settingsButtonWithTitle:@"光盘行动与绿色打卡" detail:@"森林首页后台自动绿色打卡与光盘行动（首次需手动光盘打卡1次缓存照片ID）" icon:@"fork.knife.circle.fill" action:nil];
     UISwitch *ecoLifeSwitch = [[UISwitch alloc] init]; ecoLifeSwitch.on = AntForestManager.sharedInstance.enableAutoEcoLife; ecoLifeSwitch.translatesAutoresizingMaskIntoConstraints = NO; [ecoLifeSwitch addTarget:self action:@selector(toggleAutoEcoLife:) forControlEvents:UIControlEventValueChanged]; [ecoLife addSubview:ecoLifeSwitch];
     
-    [contentView addSubview:quietTipCard]; [contentView addSubview:schedule]; [contentView addSubview:step]; [contentView addSubview:water]; [contentView addSubview:rainGrant]; [contentView addSubview:revive]; [contentView addSubview:earn]; [contentView addSubview:ocean]; [contentView addSubview:oceanTasks]; [contentView addSubview:reward]; [contentView addSubview:aiFish]; [contentView addSubview:dodoTasks]; [contentView addSubview:farmTasks]; [contentView addSubview:manorTasks]; [contentView addSubview:manorFeed]; [contentView addSubview:manorHire]; [contentView addSubview:patrolNew]; [contentView addSubview:ecoLife];
+    [contentView addSubview:quietTipCard]; [contentView addSubview:schedule]; [contentView addSubview:step]; [contentView addSubview:water]; [contentView addSubview:rainGrant]; [contentView addSubview:revive]; [contentView addSubview:earn]; [contentView addSubview:ocean]; [contentView addSubview:oceanTasks]; [contentView addSubview:reward]; [contentView addSubview:aiFish]; [contentView addSubview:dodoTasks]; [contentView addSubview:farmTasks]; [contentView addSubview:manorTasks]; [contentView addSubview:manorHire]; [contentView addSubview:patrolNew]; [contentView addSubview:ecoLife];
     [NSLayoutConstraint activateConstraints:@[
         [contentView.topAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.topAnchor],
         [contentView.leadingAnchor constraintEqualToAnchor:scrollView.contentLayoutGuide.leadingAnchor],
@@ -2320,8 +2318,7 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
         [dodoTasks.topAnchor constraintEqualToAnchor:aiFish.bottomAnchor constant:12], [dodoTasks.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [dodoTasks.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [dodoTasks.heightAnchor constraintEqualToConstant:70],
         [farmTasks.topAnchor constraintEqualToAnchor:dodoTasks.bottomAnchor constant:12], [farmTasks.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [farmTasks.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [farmTasks.heightAnchor constraintEqualToConstant:70],
         [manorTasks.topAnchor constraintEqualToAnchor:farmTasks.bottomAnchor constant:12], [manorTasks.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [manorTasks.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [manorTasks.heightAnchor constraintEqualToConstant:70],
-        [manorFeed.topAnchor constraintEqualToAnchor:manorTasks.bottomAnchor constant:12], [manorFeed.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [manorFeed.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [manorFeed.heightAnchor constraintEqualToConstant:70],
-        [manorHire.topAnchor constraintEqualToAnchor:manorFeed.bottomAnchor constant:12], [manorHire.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [manorHire.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [manorHire.heightAnchor constraintEqualToConstant:70],
+        [manorHire.topAnchor constraintEqualToAnchor:manorTasks.bottomAnchor constant:12], [manorHire.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [manorHire.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [manorHire.heightAnchor constraintEqualToConstant:70],
         [patrolNew.topAnchor constraintEqualToAnchor:manorHire.bottomAnchor constant:12], [patrolNew.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [patrolNew.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [patrolNew.heightAnchor constraintEqualToConstant:70],
         [ecoLife.topAnchor constraintEqualToAnchor:patrolNew.bottomAnchor constant:12], [ecoLife.leadingAnchor constraintEqualToAnchor:schedule.leadingAnchor], [ecoLife.trailingAnchor constraintEqualToAnchor:schedule.trailingAnchor], [ecoLife.heightAnchor constraintEqualToConstant:70],
         [ecoLife.bottomAnchor constraintEqualToAnchor:contentView.bottomAnchor constant:-24],
@@ -2334,8 +2331,6 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
         [aiFishSwitch.trailingAnchor constraintEqualToAnchor:aiFish.trailingAnchor constant:-18], [aiFishSwitch.centerYAnchor constraintEqualToAnchor:aiFish.centerYAnchor],
         [dodoTasksSwitch.trailingAnchor constraintEqualToAnchor:dodoTasks.trailingAnchor constant:-18], [dodoTasksSwitch.centerYAnchor constraintEqualToAnchor:dodoTasks.centerYAnchor],
         [farmTasksSwitch.trailingAnchor constraintEqualToAnchor:farmTasks.trailingAnchor constant:-18], [farmTasksSwitch.centerYAnchor constraintEqualToAnchor:farmTasks.centerYAnchor],
-        [manorTasksSwitch.trailingAnchor constraintEqualToAnchor:manorTasks.trailingAnchor constant:-18], [manorTasksSwitch.centerYAnchor constraintEqualToAnchor:manorTasks.centerYAnchor],
-        [manorFeedSwitch.trailingAnchor constraintEqualToAnchor:manorFeed.trailingAnchor constant:-18], [manorFeedSwitch.centerYAnchor constraintEqualToAnchor:manorFeed.centerYAnchor],
         [patrolNewSwitch.trailingAnchor constraintEqualToAnchor:patrolNew.trailingAnchor constant:-18], [patrolNewSwitch.centerYAnchor constraintEqualToAnchor:patrolNew.centerYAnchor],
         [ecoLifeSwitch.trailingAnchor constraintEqualToAnchor:ecoLife.trailingAnchor constant:-18], [ecoLifeSwitch.centerYAnchor constraintEqualToAnchor:ecoLife.centerYAnchor],
     ]];
@@ -2435,8 +2430,6 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
 - (void)toggleAutoAIFish:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoAIFish = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoAIFish"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"AI摸鱼 · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoDodoTasks:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoDodoTasks = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoDodoTasks"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"神奇物种 · 自动任务已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoFarmTasks:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoFarmTasks = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoFarmTasks"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"芭芭农场 · 做任务集肥料已%@", sender.on ? @"开启" : @"关闭"]]; }
-- (void)toggleAutoManor:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoManor = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoManor"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"蚂蚁庄园 · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
-- (void)toggleManorFeed:(UISwitch *)sender { AntForestManager.sharedInstance.enableManorFeed = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableManorFeed"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"蚂蚁庄园 · 领饲料已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoPatrolNew:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoPatrolNew = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoPatrolNew"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"新版保护地（大富翁） · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)toggleAutoEcoLife:(UISwitch *)sender { AntForestManager.sharedInstance.enableAutoEcoLife = sender.on; [NSUserDefaults.standardUserDefaults setBool:sender.on forKey:@"enableAutoEcoLife"]; [AntForestManager.sharedInstance recordStage:[NSString stringWithFormat:@"光盘行动与绿色打卡 · 功能已%@", sender.on ? @"开启" : @"关闭"]]; }
 - (void)close { [self dismissViewControllerAnimated:YES completion:nil]; }
@@ -3199,7 +3192,6 @@ static void initializeManager(void) {
     manager.enableAutoDodoTasks = [defaults objectForKey:@"enableAutoDodoTasks"] ? [defaults boolForKey:@"enableAutoDodoTasks"] : YES;
     manager.enableAutoFarmTasks = [defaults objectForKey:@"enableAutoFarmTasks"] ? [defaults boolForKey:@"enableAutoFarmTasks"] : YES;
     manager.enableAutoManor = [defaults objectForKey:@"enableAutoManor"] ? [defaults boolForKey:@"enableAutoManor"] : YES;
-    manager.enableManorFeed = [defaults objectForKey:@"enableManorFeed"] ? [defaults boolForKey:@"enableManorFeed"] : YES;
     for (NSString *manorSwitchKey in @[@"enableManorSign", @"enableManorTaskFeed", @"enableManorKitchen", @"enableManorQuiz", @"enableManorDraw", @"enableManorFeedChicken", @"enableManorEgg", @"enableManorManure", @"enableManorRecall", @"enableManorHire"]) {
         [manager setValue:@([defaults objectForKey:manorSwitchKey] ? [defaults boolForKey:manorSwitchKey] : YES) forKey:manorSwitchKey];
     }

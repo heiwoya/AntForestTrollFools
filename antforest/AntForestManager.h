@@ -82,7 +82,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (assign, nonatomic) BOOL enableAutoDodoTasks; // 神奇物种自动做任务与领抽卡道具
 @property (assign, nonatomic) BOOL enableAutoFarmTasks; // 芭芭农场做任务集肥料与小鸡肥料自动领取
 @property (assign, nonatomic) BOOL enableAutoManor; // 蚂蚁庄园全自动日常（签到、小课堂答题、领饲料、喂小鸡与收肥料）
-@property (assign, nonatomic) BOOL enableManorFeed; // 蚂蚁庄园·领饲料独立开关（签到领饲料、做任务领饲料防溢出与小鸡厨房领食材做菜）
 @property (assign, nonatomic) BOOL enableManorSign; // 蚂蚁庄园·签到领饲料独立开关
 @property (assign, nonatomic) BOOL enableManorTaskFeed; // 蚂蚁庄园·做任务领饲料（防溢出）独立开关
 @property (assign, nonatomic) BOOL enableManorKitchen; // 蚂蚁庄园·小鸡厨房领食材做菜独立开关
