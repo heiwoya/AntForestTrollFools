@@ -283,3 +283,27 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 提交：`fc1ca75 feat(manor): 蚂蚁庄园设置项点击展开全部任务并逐任务独立开关`
 
 一致性校验：10 个开关 key 在头文件声明、UI 面板行、默认值初始化、Manager 守卫四处引用全部一致（`guard count=10`、`panel rows=10`）。
+
+
+---
+
+## 12. 庄园设置 UI 调整：删除领饲料父开关 + 总开关移入子面板
+
+用户反馈（带截图）：设置页里的「蚂蚁庄园领饲料」独立父开关不要了；「蚂蚁庄园总开关」从设置页右侧挪进展开的任务面板里。
+
+### 12.1 删除项
+
+- **UI**（`PortEntry.m`）：删除设置页「蚂蚁庄园领饲料」按钮与其 `enableManorFeed` 开关、`toggleManorFeed:` 方法、`addSubview`、两条布局约束（垂直链改由 `manorHire` 直接跟随 `manorTasks`）、默认值加载行。
+- **Manager**（`AntForestManager.h` / `.m`）：删除 `enableManorFeed` 属性声明；签到、做任务领饲料、小鸡厨房的守卫从 `!enableAutoManor || !enableManorFeed || !enableXxx` 简化为 `!enableAutoManor || !enableXxx`；领饲料回包处理去掉 `enableManorFeed &&` 前缀。三项领饲料任务现由各自的细分开关 + 总开关控制。
+- 面板组头文案由「领饲料（以下三项还需打开总设置里的父开关）」改为「领饲料」。
+
+### 12.2 总开关移入子面板
+
+- 设置页「蚂蚁庄园」按钮移除右侧 `enableAutoManor` 开关与 `toggleAutoManor:` 方法、开关定位约束；改为直接 `action:@selector(showManorTasks)` 点击进入面板（带 chevron）。
+- `AntForestManorTasksPanel` 顶部新增「总开关」分组，含 `enableAutoManor` 行；复用面板现有 KVC 开关处理与 `NSUserDefaults` 持久化，无需新增逻辑。
+
+### 12.3 一致性校验
+
+面板 11 个开关 key（总开关 + 10 子开关）在 `.h` 声明、UI 行、默认值加载、Manager 守卫四处全部一致；残留扫描仅剩需保留的 `enableManorFeedChicken`（喂小鸡）。
+
+提交：`3b65410 feat(manor): 删除领饲料父开关，总开关移入庄园任务子面板`
