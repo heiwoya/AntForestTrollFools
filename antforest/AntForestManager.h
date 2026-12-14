@@ -19,6 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSLock*)sharedLock;
 + (NSString *)extractNameFromDictionary:(NSDictionary *)dict;
 + (NSString *)extractUserIdFromDictionary:(NSDictionary *)dict;
++ (nullable NSString *)extractAvatarURLFromDictionary:(NSDictionary *)dict;
 
 @property(nonatomic,strong,nullable) PSDJsBridge* jsBridge;
 // 领奖励/寻宝页专用桥接；若未独立打开则兜底复用森林首页桥接。
@@ -213,6 +214,9 @@ NS_ASSUME_NONNULL_BEGIN
 -(void)startLaunchWateringThenCollect;
 -(void)handleWaterResponse:(id)args;
 -(NSString *)waterDisplayNameForUser:(NSString *)uid;
+-(NSString *)friendDisplayNameForUser:(NSString *)uid;
+-(nullable NSString *)avatarURLForUser:(NSString *)uid;
+-(void)ensureFriendProfilesLoaded;
 -(NSInteger)waterGrams;
 
 @end
