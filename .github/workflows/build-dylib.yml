@@ -10,6 +10,7 @@ on:
     paths:
       - 'PortEntry.m'
       - 'antforest/**'
+      - 'tests/**'
       - 'Makefile'
       - '.github/workflows/build-dylib.yml'
 
