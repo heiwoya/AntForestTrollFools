@@ -337,3 +337,9 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 | `AntForestPort-v3.3.1-manorfeed-iOS14.dylib` | `6fdae73340de373764f1bbccd5f4c56717c3c1a5e3dec8f487055ac7d7b6a95b` |
 
 - 旧产物已备份至 `.tmp/deliverables_backup/`，`deliverables/` 中两枚 dylib 已替换为上述新版。
+
+### 13.5 公开下载（Release `manorfeed-12`）
+
+- 标准版：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-12/AntForestPort-v3.3.1-manorfeed.dylib`
+- iOS 14 兼容版：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-12/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
+- 已将 Release 标准版下载并与 `deliverables/` 中文件做 SHA-256 比对，完全一致（`57ec6f943acb56c4382924e5692cd16bee41281a7a1f76d55ff8be274ee9b04a`）。
