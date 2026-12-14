@@ -379,3 +379,40 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 
 - 标准版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-14/AntForestPort-v3.3.1-manorfeed.dylib`
 - iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-14/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
+
+
+## 15. 修复：庄园分类下日志前缀显示「芭芭农场」
+
+### 15.1 问题
+
+用户反馈：悬浮日志面板切到「庄园」分类后，日志条目正文明明是「庄园小鸡肥料」，前缀却显示成「芭芭农场：」（OCR 识别为「芭农场：」），前缀与内容语义不符。
+
+### 15.2 根因
+
+日志分类逻辑 `categoryOfLog:`（`PortEntry.m`）按关键词归类，先判断「蚂蚁庄园 / 庄园」→ 庄园分类。这些日志正文含「庄园」二字，因此被正确归到「庄园」标签下——所以用户能在庄园分类里看到它们。但日志打点文本的前缀写死为「芭芭农场：」，与正文语义冲突。
+
+### 15.3 修复
+
+将 `AntForestManager.m` 中 3 处「庄园小鸡肥料」日志前缀由「芭芭农场：」改为「蚂蚁庄园：」：
+
+- `collectFarmChickenManure`（7879）：`蚂蚁庄园：正在领取庄园小鸡生产的肥料...`
+- 小鸡肥料回包状态（9929）：`蚂蚁庄园：庄园小鸡肥料状态【...】`
+- 小鸡肥料收取（9943）：`蚂蚁庄园：正在收取庄园小鸡肥料（约 N 肥）...`
+
+其余真正的芭芭农场日志（施肥上限、签到、淘宝热气球等）前缀保持不变。分类行为不变：改前缀后正文仍含「庄园」，依旧归入庄园分类，仅显示文本修正。
+
+提交：`9a41504 fix(log): 庄园小鸡肥料日志前缀由芭芭农场改为蚂蚁庄园`。
+
+
+### 15.4 构建与交付（Release manorfeed-16）
+
+- push run `49193768011`（sha `9a41504`）`success`；手动 dispatch run `49193948008`（run 16）`success`，生成 Release `manorfeed-16`。
+- 最终交付采用 Release `manorfeed-16` 资产，已下载并与本地 `deliverables/` 校验一致；Mach-O 校验通过：FAT magic `cafebabe`、2 个切片（arm64 / arm64e）、`cryptid=0`、`LC_DYLD_CHAINED_FIXUPS` 存在。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `AntForestPort-v3.3.1-manorfeed.dylib` | `cc26ecc730d1369afa5c13dbaba3efc1f579285e09ee2046bdc8025ddf526e6a` |
+| `AntForestPort-v3.3.1-manorfeed-iOS14.dylib` | `225237dccbdd605e38a487496e14b02bf6976d765f63de177f969e20729ac0e5` |
+
+- 标准版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-16/AntForestPort-v3.3.1-manorfeed.dylib`
+- iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-16/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
