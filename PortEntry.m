@@ -2583,12 +2583,15 @@ static void showLogPanel(UIButton *button) {
     AntForestLogPanel *panel = [[AntForestLogPanel alloc] init];
     panel.modalPresentationStyle = UIModalPresentationPageSheet;
     if (@available(iOS 16.0, *)) {
-        panel.sheetPresentationController.detents = @[[UISheetPresentationControllerDetent customDetentWithIdentifier:@"log" resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) { return 600; }]];
+        // 与 3.3.1 一致：默认一个较大的自定义档，并保留 largeDetent 以便继续上拉到接近全屏。
+        UISheetPresentationControllerDetent *logDetent = [UISheetPresentationControllerDetent customDetentWithIdentifier:@"log" resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
+            return MIN(context.maximumDetentValue * 0.88, 740);
+        }];
+        panel.sheetPresentationController.detents = @[logDetent, [UISheetPresentationControllerDetent largeDetent]];
+        panel.sheetPresentationController.selectedDetentIdentifier = @"log";
     } else if (@available(iOS 15.0, *)) {
         panel.sheetPresentationController.detents = @[[UISheetPresentationControllerDetent mediumDetent], [UISheetPresentationControllerDetent largeDetent]];
-        if ([UIScreen mainScreen].bounds.size.height <= 736) {
-            panel.sheetPresentationController.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
-        }
+        panel.sheetPresentationController.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
     }
     [presenter presentViewController:panel animated:YES completion:nil];
 }
