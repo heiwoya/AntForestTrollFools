@@ -17,6 +17,7 @@ test:
 	sh tests/check_manor_automation_paths.sh
 	sh tests/check_manor_subswitches_v328.sh
 	sh tests/check_log_category_paths.sh
+	sh tests/check_log_panel_v328.sh
 	sh tests/check_farm_task_paths.sh
 	sh tests/check_auto_revive_paths.sh
 

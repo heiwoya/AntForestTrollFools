@@ -79,6 +79,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (assign, nonatomic) BOOL enableManorTaskFeed;    // 蚂蚁庄园·做任务领饲料子开关
 @property (assign, nonatomic) BOOL enableManorFeedChicken; // 蚂蚁庄园·喂小鸡子开关
 @property (assign, nonatomic) BOOL enableManorManure;      // 蚂蚁庄园·收肥料（小鸡肥/肥料罐）子开关
+@property (nonatomic, strong) NSArray<NSString *> *manorHireFriendIds; // 蚂蚁庄园手动指定雇佣好友名单（为空时自动从庄园好友榜雇佣）
+@property (assign, nonatomic) BOOL enableManorKitchen; // 蚂蚁庄园·小鸡厨房领食材做菜独立开关
+@property (assign, nonatomic) BOOL enableManorDraw; // 蚂蚁庄园·装扮抽抽乐独立开关
+@property (assign, nonatomic) BOOL enableManorEgg; // 蚂蚁庄园·收鸡蛋独立开关
+@property (assign, nonatomic) BOOL enableManorRecall; // 蚂蚁庄园·召回小鸡独立开关
+@property (assign, nonatomic) BOOL enableManorHire; // 蚂蚁庄园·雇佣好友小鸡独立开关
 @property (nonatomic, weak) id manorBridge; // 蚂蚁庄园 H5 Bridge
 @property (nonatomic, copy) NSString *manorH5Url; // 蚂蚁庄园当前 URL
 @property (nonatomic, copy) NSString *lastManorFarmId; // 庄园 ID
