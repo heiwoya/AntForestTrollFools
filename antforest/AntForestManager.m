@@ -2721,12 +2721,6 @@ static BOOL isSafeFarmTask(NSString *taskType, NSString *title) {
         [lowerType containsString:@"meituan"] || [lowerTitle containsString:@"美团"] ||
         [lowerType containsString:@"taobaochengjiu"] || [lowerTitle containsString:@"淘宝成就"] || [lowerTitle containsString:@"周边"] ||
         [lowerType containsString:@"jindouduobao"] || [lowerTitle containsString:@"夺宝"] || [lowerTitle containsString:@"新手引导"] ||
-        [lowerTitle containsString:@"支金豆"] ||
-        [lowerType containsString:@"_zh_"] || [lowerType containsString:@"charge"] || [lowerTitle containsString:@"充值"] ||
-        [lowerType containsString:@"jiuyihuishou"] || [lowerTitle containsString:@"旧衣"] ||
-        [lowerTitle containsString:@"签到领现金"] || [lowerTitle containsString:@"省钱会场"] ||
-        [lowerType containsString:@"duanju"] || [lowerTitle containsString:@"短剧"] ||
-        [lowerTitle containsString:@"刮刮乐"] || [lowerTitle containsString:@"逛助农好货"] || [lowerTitle containsString:@"逛好物最高得"] ||
         [lowerType containsString:@"group_1_step"]) {
         // 网商银行 / 网商贷看额度等官方安全浏览任务，予以放行（砍树、砸蛋等端内游戏内部动作严禁放行）
         if (!([lowerTitle containsString:@"网商"] || [lowerType containsString:@"wangshang"] || [lowerType containsString:@"wsyh"])) {
@@ -2768,13 +2762,8 @@ static BOOL isSafeFarmTask(NSString *taskType, NSString *title) {
         return YES;
     }
     
-    // 6. 其他常规安全浏览/搜一搜/体验/签到/触发任务（已通过上方 1~4 高危与端内交互黑名单过滤）
-    if ([lowerTitle containsString:@"看精选"] || [lowerTitle containsString:@"浏览"] || [lowerTitle containsString:@"逛"] || [lowerTitle containsString:@"看"] ||
-        [lowerTitle containsString:@"搜"] || [lowerTitle containsString:@"体验"] || [lowerTitle containsString:@"发现"] ||
-        [lowerTitle containsString:@"打卡"] || [lowerTitle containsString:@"签到"] || [lowerTitle containsString:@"视频"] ||
-        [lowerTitle containsString:@"福利"] || [lowerTitle containsString:@"频道"] || [lowerTitle containsString:@"领"] ||
-        [lowerType containsString:@"xlight"] || [lowerType containsString:@"visit"] || [lowerType containsString:@"trigger"] ||
-        [lowerType containsString:@"search"] || [lowerType containsString:@"browse"] || [lowerType containsString:@"daoliu"]) {
+    // 6. 其他常规纯浏览任务（排除上述黑名单后，标题带浏览/看等特征）
+    if ([lowerTitle containsString:@"看精选"] || [lowerTitle containsString:@"浏览"] || [lowerTitle containsString:@"逛"] || [lowerTitle containsString:@"看"]) {
         return YES;
     }
     
@@ -9866,7 +9855,7 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
             }
             NSInteger displayManure = totalManure > 1000 ? (totalManure / 1000) : totalManure;
             NSLog(@"🌾 [芭芭农场·小鸡肥料] 状态:【%@】| 可收肥料: %ld 肥 | 肥料锅数: %lu", canCollect ? @"可收取" : @"生产中", (long)displayManure, (unsigned long)potList.count);
-            [self recordStage:[NSString stringWithFormat:@"芭芭农场：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
+            [self recordStage:[NSString stringWithFormat:@"蚂蚁庄园：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
             
             if (canCollect && self.enableAutoFarmTasks) {
                 [self collectFarmChickenManure];
