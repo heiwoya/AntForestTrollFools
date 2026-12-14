@@ -307,3 +307,33 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 面板 11 个开关 key（总开关 + 10 子开关）在 `.h` 声明、UI 行、默认值加载、Manager 守卫四处全部一致；残留扫描仅剩需保留的 `enableManorFeedChicken`（喂小鸡）。
 
 提交：`3b65410 feat(manor): 删除领饲料父开关，总开关移入庄园任务子面板`
+
+
+## 13. CI 失败修复与最终 dylib 交付
+
+### 13.1 失败现象
+
+`d568fab` 推送后触发的 run `49188102851` 失败：STEP 4「Build universal dylib」成功，STEP 5「Source-level tests (post-build)」失败，后续重命名 / 架构检查 / artifacts / Release 全部 skipped。
+
+### 13.2 根因
+
+`tests/check_manor_automation_paths.sh` 第 `[3/4]` 段仍断言 `toggleAutoManor:` 存在于 `PortEntry.m`。第 12 节 UI 重构已删除该方法（总开关改由 `AntForestManorTasksPanel` 子面板承载），导致 `grep -Fq` 失败、`set -eu` 直接退出。源码本身编译正常，属于测试断言未同步。
+
+### 13.3 修复
+
+- 将断言替换为新结构符号：`AntForestManorTasksPanel`、`showManorTasks`（总开关 key 仍由既有 `enableAutoManor` 断言覆盖）。
+- `.github/workflows/build-dylib.yml` 的 `push.paths` 增加 `tests/**`，保证仅修改测试脚本也能触发构建验证。
+- 提交：`2738b24 fix(ci): 更新庄园测试断言适配总开关移入子面板，tests 改动纳入触发路径`
+- 本地复核：断言段 `[1/4]`～`[3/4]` 全部通过，`PortEntry.m` 中 `toggleAutoManor` 残留计数为 0；`[4/4]` 仅因本地无构建产物失败（CI 上 `make all` 会产出）。
+
+### 13.4 最终构建与验证
+
+- 推送后新 run `49188701290`（sha `2738b24`）`conclusion=success`；从 artifacts 下载两个 dylib 并做 Mach-O 校验。
+- 校验结果：FAT magic `cafebabe`、2 个切片（arm64 / arm64e）、`cryptid=0`（未加密）、`LC_DYLD_CHAINED_FIXUPS` 存在、`LC_DYLD_INFO_ONLY` 不存在。Windows lld 交叉编译版缺失链式 fixups 且 arm64e 认证重定位不受支持，本机版已通过该验证。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `AntForestPort-v3.3.1-manorfeed.dylib` | `57ec6f943acb56c4382924e5692cd16bee41281a7a1f76d55ff8be274ee9b04a` |
+| `AntForestPort-v3.3.1-manorfeed-iOS14.dylib` | `6fdae73340de373764f1bbccd5f4c56717c3c1a5e3dec8f487055ac7d7b6a95b` |
+
+- 旧产物已备份至 `.tmp/deliverables_backup/`，`deliverables/` 中两枚 dylib 已替换为上述新版。
