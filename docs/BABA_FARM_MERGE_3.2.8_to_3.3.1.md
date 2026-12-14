@@ -454,3 +454,21 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 - 替换前后大括号差值一致（均为 1，源自字符串字面量中的 JSON 括号），未破坏语法结构。
 - 替换后 `handleFarmResponse:` 含 `canClaim` 领奖路径、不含 `collectManurePot`/`triggerTbTask`/`orchardListTask`。
 - 源码级测试：`check_farm_task_paths.sh`、`check_auto_revive_paths.sh`、`check_ocean_task_paths.sh`、`check_reward_patrol_paths.sh`、`check_water_gift_recheck.sh` 全部 PASS；`check_manor_automation_paths.sh` 前 3 段 PASS，仅第 4 段因本地无 dylib 产物失败（CI 上 `make all` 会产出，与本次改动无关）。
+
+
+### 16.5 构建与交付（manorfeed-18）
+
+- 提交：`9b5a318 refactor(farm): 用 3.2.8 芭芭农场原生实现替换 3.3.1 增强逻辑`
+- 推送分支：`manorfeed-v331`
+- push CI run `49208338525` success；dispatch CI run `49208818145` success（run number 18）
+- Release：`https://github.com/heiwoya/AntForestTrollFools/releases/tag/manorfeed-18`
+
+| 资产 | 大小（字节） | SHA-256 |
+|---|---|---|
+| `AntForestPort-v3.3.1-manorfeed.dylib` | 3513056 | `46bdc9c9f1806791e3c19965bbd8c3ed7933b65bc279f5da4a5743ebfd7d1d04` |
+| `AntForestPort-v3.3.1-manorfeed-iOS14.dylib` | 3513056 | `7810da262e5d5f6c38d3e80bb72689d53612f875467d40cb2e98662e944a1b8b` |
+
+- 标准版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-18/AntForestPort-v3.3.1-manorfeed.dylib`
+- iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-18/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
+
+Mach-O 校验（两个资产均通过）：FAT `cafebabe`，2 个切片（arm64 ALL + arm64e `0x80000002`），`cryptid=0`，`LC_DYLD_CHAINED_FIXUPS` 存在，ncmds=23，可注入。
