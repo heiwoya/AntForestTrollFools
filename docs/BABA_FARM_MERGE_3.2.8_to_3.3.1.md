@@ -472,3 +472,81 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 - iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-18/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
 
 Mach-O 校验（两个资产均通过）：FAT `cafebabe`，2 个切片（arm64 ALL + arm64e `0x80000002`），`cryptid=0`，`LC_DYLD_CHAINED_FIXUPS` 存在，ncmds=23，可注入。
+
+## 17. 整套芭芭农场对齐 3.2.8、原版日志核实与 manorfeed-20 交付
+
+### 17.1 需求
+
+用户要求「把 3.2.8 里整套芭芭农场搬过来」，并提供 3.2.8 原版插件跑出的芭芭农场日志与截图，要求核实截图中「任意下单领大额肥料」任务在日志中的执行情况。
+
+### 17.2 3.2.8 原版 dylib 与日志核实
+
+- 用户提供 dylib：`E:\微信\xwechat_files\xuchangXXX_5464\msg\file\2026-12\AntForestPort-v3.2.8.dylib`
+  - 大小 `2427896` 字节，magic `cafebabe`（FAT 通用二进制）。
+  - 二进制字符串提取到农场相关符号：`enableAutoFarmTasks`、`ANTFARM_ORCHARD_TASK_V2`、`com.alipay.antfarm.listFarmTask`、`receiveFarmTaskAward`、`collectManurePot`、`lmct`、`handleFarmResponse:`、`queryFarmTaskListWithForce:`、`isSafeFarmTask`。
+  - 结论：用户粘贴的日志确实来自该 3.2.8 原版插件。
+- 日志概况：导出时间 `2026-12-14 12:47:53`，统计今日 `3853 g`、累计 `413232 g`，共 `101` 条，时间范围约 `12:41:17` ~ `12:47:02`。
+- 日志中可见执行记录包括：浪漫餐厅、芝麻粒、`ANTFOREST_DEFOLIATION`、淘宝拍照、`ORCHARD_NCLY_ZH_WDHYSJ2_QT`、`ANTFARM_ORCHARD_NORMAL_HUIYUAN`、`ORCHARD_DENGHUO`、刮刮乐、悬赏任务等大量芭芭农场任务。
+
+### 17.3 截图任务 OCR 与日志核查
+
+- 截图经 Windows 内置 OCR（Python 3.8 + winsdk `OcrEngine`）识别为：
+
+  ```text
+  任 意 下 单 领 大 额 肥 料 （ 0 / 2 ） 去 完 成 产 生 任 员 退 款 均 将 扣 回 肥 料
+  ```
+
+  （正文语义：「任意下单领大额肥料（0/2）去完成，产生任何退款均将扣回肥料」。）
+- 在用户提供的 3.2.8 日志中**没有**该任务的执行记录（0/2 表示尚未完成）。
+- 源码核实：`isSafeFarmTask` 在 3.2.8 与 3.3.1 中均拦截付款类任务（`order` / `xiadan` / `下单` / `购买` / `订单` / `支付` / `付款`）。因此该任务即使在 3.2.8 原版也不会被自动执行——这是有意的安全设计，避免自动下单产生真实交易与退款风险。
+
+### 17.4 整套对齐范围与过滤规则决策
+
+- 方法级比对结论：核心 Objective-C 方法与 static C 函数除用户指定的「蚂蚁庄园」前缀外，已与 3.2.8 对齐：
+
+  | 方法 | 对齐结果 |
+  |---|---|
+  | `collectFarmChickenManure` | 仅两处「蚂蚁庄园」前缀差异 |
+  | `handleFarmResponse:` | 仅「蚂蚁庄园」前缀差异 |
+  | `isSafeFarmTask` | 相同 |
+  | `extractFarmTasksRecursive` | 相同 |
+  | `executeFarmScriptOnWebView` | 相同 |
+  | `queryFarmTaskListWithForce:` | 相同 |
+
+- 唯一实质差异是 `isSafeFarmTask`。就替换范围询问用户后，用户选择「替换过滤规则(推荐)」，即回归 3.2.8 原生过滤规则。
+- 替换执行：用 `refs/v328/antforest/AntForestManager.m` 的原生版本整体替换工作副本的 `isSafeFarmTask`，行数由 98 行降为 87 行；替换前安全检查确认 v328 版本仍保留全部付款任务拦截关键词（`下单`/`订单`/`支付`/`付款`/`购买`/`order`/`xiadan`），大括号差值前后一致（均为 1，源自字符串字面量中的 JSON 括号）。
+- 用户明确要求保留的两处「蚂蚁庄园」前缀（未被 3.2.8 源码带回旧前缀）：
+
+  ```objc
+  [self recordStage:@"蚂蚁庄园：正在领取庄园小鸡生产的肥料..."];
+  ```
+
+  ```objc
+  [self recordStage:[NSString stringWithFormat:@"蚂蚁庄园：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
+  ```
+
+- 源码级测试 `check_farm_task_paths.sh` 全部通过（3/3）。
+
+### 17.5 构建与交付（manorfeed-20）
+
+- 提交：`aa9561b refactor(farm): 整套芭芭农场对齐 3.2.8（isSafeFarmTask 回归原生过滤）`
+- 推送：`160aa65..aa9561b  HEAD -> manorfeed-v331`（fork `heiwoya/AntForestTrollFools`）
+- push CI run `49225122887` success（num 19）；dispatch CI run `49225319079` success（run number 20）
+- Release：`https://github.com/heiwoya/AntForestTrollFools/releases/tag/manorfeed-20`
+
+| 资产 | 大小（字节） | SHA-256 |
+|---|---|---|
+| `AntForestPort-v3.3.1-manorfeed.dylib` | 3513056 | `7c87580ab034d6360db60fa807bbfcc44512c2fd6ffbe8e71c722ef1a0a7f5f9` |
+| `AntForestPort-v3.3.1-manorfeed-iOS14.dylib` | 3513056 | `1188ca9875ef06cbd3e6680ae580a53e7966b60c9920c0383785fd2a28ae8a22` |
+
+- 标准版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-20/AntForestPort-v3.3.1-manorfeed.dylib`
+- iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-20/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
+
+Mach-O 校验（两个资产均通过）：FAT `cafebabe`，2 个切片：
+
+| 切片 | cpu | subtype | ncmds | cryptid | chained fixups | 结论 |
+|---|---|---|---|---|---|---|
+| 0 | arm64 | ALL | 23 | 0 | 存在 | OK (injectable) |
+| 1 | arm64 | `0x80000002`（arm64e） | 23 | 0 | 存在 | OK (injectable) |
+
+- 本地 `deliverables/` 两个 dylib 已覆盖为 manorfeed-20，SHA-256 与 Release 资产逐一复核一致。
