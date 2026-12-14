@@ -19,10 +19,11 @@ permissions:
 
 jobs:
   build:
-    # macos-13 (Intel) 自带完整 Xcode + iPhoneOS SDK，原生支持 arm64/arm64e 链式 fixups 与 ptrauth
-    # 这是 Windows 交叉编译链（lld 不认 AUTHENTICATED_POINTER）做不到的
-    # 不用 macos-14：该账户下会被映射为 macos-14-arm64-us-default 且报 "configuration not supported"
-    runs-on: macos-13
+    # macos-13 已于 2025-12-04 退役：死 label 不会失败，只会永久 queued。
+    # macos-15-intel 是官方指定的 x86_64 替代（可用至 2027-08），自带完整 Xcode + iPhoneOS SDK，
+    # 原生支持 arm64/arm64e 链式 fixups 与 ptrauth；这是 Windows lld 做不到的。
+    # 不用 macos-14：默认 arm64 且该账户下报 "configuration not supported"。
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout
