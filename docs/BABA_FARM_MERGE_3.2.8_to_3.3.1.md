@@ -343,3 +343,39 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 - 标准版：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-12/AntForestPort-v3.3.1-manorfeed.dylib`
 - iOS 14 兼容版：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-12/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
 - 已将 Release 标准版下载并与 `deliverables/` 中文件做 SHA-256 比对，完全一致（`57ec6f943acb56c4382924e5692cd16bee41281a7a1f76d55ff8be274ee9b04a`）。
+
+
+## 14. 收取记录日志改为分类显示
+
+### 14.1 需求
+
+用户反馈悬浮日志面板（`AntForestLogPanel` / “收取记录”）里所有日志混在一起、难以定位，要求按类别分栏显示。截图经 OCR 识别，日志条目带有天然分类前缀：`芭芭农场：`、`蚂蚁庄园 ·`、`神奇海洋 ·`、`森林寻宝：`、`收取 ·`、`诊断 ·`、`系统` 等。
+
+### 14.2 实现（`PortEntry.m`）
+
+- `AntForestLogPanel` 新增两个属性：`categoryControl`（`UISegmentedControl`）、`visibleLogs`（筛选后的可见日志数组）。
+- 顶部栏 `stats` 与开关卡片 `card` 之间插入 6 段分类控件：**全部 / 森林 / 庄园 / 海洋 / 农场 / 任务**，默认“全部”。约束链由 `stats → card` 改为 `stats → categoryControl → card`。
+- 新增 `categoryOfLog:`：按日志前缀关键词归类，优先级为 场景类（庄园/海洋/农场）→ 森林（森林/能量雨/收取/诊断/探针 emoji）→ 任务（领奖励/摸鱼/物种/保护地/打地鼠/复活/光盘/寻宝/签到/抽奖/答题/抽卡/厨房/饲料等），其余归入森林。
+- `refresh` 改为按选中分类重建 `visibleLogs`（`logRecord` 已倒序），`numberOfRowsInSection` 与 `cellForRowAtIndexPath` 改用 `visibleLogs`，不再直接平铺 `manager.logRecord`。
+- 新增 `categoryChanged:`：切换分类后刷新列表并滚动回顶部。
+- `copyDiagnosticLogs:`（复制全量日志）保持不变，复制与清空逻辑不受分类影响。
+
+### 14.3 静态校验与提交
+
+- 补丁脚本 `.tmp/apply_log_categories.py` 6 处替换全部命中；新方法定义/引用匹配，旧平铺语句 `logs[logs.count - indexPath.row - 1]` 残留为 0，源文件大括号平衡（842/842）。
+- 提交：`6004391 feat(log): 收取记录日志按全部/森林/庄园/海洋/农场/任务分类显示`。
+- 推送至 `manorfeed-v331`（workflow 监听分支），自动触发 CI 重新构建 dylib。
+
+
+### 14.4 构建与交付（Release manorfeed-14）
+
+- push run `49191841157`（sha `6004391`）`success`；手动 dispatch run `49192259799`（run 14）`success`，生成 Release `manorfeed-14`。
+- 最终交付采用 Release `manorfeed-14` 资产，已下载并与本地 `deliverables/` 校验一致；Mach-O 校验通过：FAT magic `cafebabe`、2 个切片（arm64 / arm64e）、`cryptid=0`、`LC_DYLD_CHAINED_FIXUPS` 存在。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `AntForestPort-v3.3.1-manorfeed.dylib` | `341b834cebc358e1bc8191c6cd0b4cefd1fee37ad5b8636d488fc7e600b7e6db` |
+| `AntForestPort-v3.3.1-manorfeed-iOS14.dylib` | `ade1c0bb4738efc551f617832e2cf358b43c8122b353b0f9a3fe02fa111210ca` |
+
+- 标准版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-14/AntForestPort-v3.3.1-manorfeed.dylib`
+- iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-14/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
