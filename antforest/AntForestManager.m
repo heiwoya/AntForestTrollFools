@@ -7876,7 +7876,7 @@ static NSInteger extractTaskBrowseSeconds(NSDictionary *baseInfo, NSDictionary *
     if (now - lastChickenCollectTime < 10) return;
     lastChickenCollectTime = now;
     
-    [self recordStage:@"芭芭农场：正在领取庄园小鸡生产的肥料..."];
+    [self recordStage:@"蚂蚁庄园：正在领取庄园小鸡生产的肥料..."];
     PSDJsBridge *bridge = (self.farmBridge && self.farmBridge != self.jsBridge) ? self.farmBridge : nil;
     if (bridge) {
         NSString *timeStamp = [NSString stringWithFormat:@"%ld",(long)(now * 1000)];
@@ -9926,7 +9926,7 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
             NSTimeInterval nowM = [[NSDate date] timeIntervalSince1970];
             if (nowM - sLastManureLogAt >= 10.0) {
                 sLastManureLogAt = nowM;
-                [self recordStage:[NSString stringWithFormat:@"芭芭农场：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
+                [self recordStage:[NSString stringWithFormat:@"蚂蚁庄园：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
             }
             
             if (canCollect && self.enableAutoFarmTasks) {
@@ -9940,7 +9940,7 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                             NSString *urlP = [self effectiveUrlForBridge:fBridge] ?: [self effectiveUrlForSceneCode:@"BABA_FARM"];
                             NSString *joinedNos = [potNos componentsJoinedByString:@","];
                             NSString *argPot = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antfarm.collectManurePot\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"manurePotNOs\":\"%@\",\"requestType\":\"NORMAL\",\"sceneCode\":\"ANTFARM\",\"source\":\"H5\",\"version\":\"1.8.2302070202.46\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", joinedNos, tsP, [AntForestManager getNumberRandom:15]];
-                            [self recordStage:[NSString stringWithFormat:@"芭芭农场：正在收取庄园小鸡肥料（约 %ld 肥）...", (long)displayManure]];
+                            [self recordStage:[NSString stringWithFormat:@"蚂蚁庄园：正在收取庄园小鸡肥料（约 %ld 肥）...", (long)displayManure]];
                             [self safeFlushBridge:fBridge message:argPot url:urlP];
                         }
                     }
