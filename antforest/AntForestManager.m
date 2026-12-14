@@ -4630,7 +4630,7 @@ static NSTimeInterval sLastPvpRewardClaimAt = 0;
 -(void)queryFarmTaskListWithForce:(BOOL)force {
     if (!isWithinTaskActiveHours()) return;
     if (!self.enableAutoFarmTasks) return;
-    PSDJsBridge *bridge = self.farmBridge ?: self.jsBridge;
+    PSDJsBridge *bridge = self.farmBridge;
     if (!bridge) return;
     initDailyTaskCache();
     
@@ -4645,42 +4645,11 @@ static NSTimeInterval sLastPvpRewardClaimAt = 0;
     NSString *urlDynamic = [self effectiveUrlForBridge:bridge];
     NSString *urlFarm = urlDynamic ?: [self effectiveUrlForSceneCode:@"ANTFARM_ORCHARD_TASK_V2"];
     
-    NSLog(@"[AntForestPort] 芭芭农场：正在拉取最新肥料任务（orchardListTask + 抽抽乐 + 签到/礼包）...");
+    NSLog(@"[AntForestPort] 芭芭农场：正在拉取最新肥料任务...");
     
-    // 1. 芭芭农场真正的主任务列表（com.alipay.antfarm.orchardListTask，支持森林首页后台直接拉取）
-    NSString *argOrchardList = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antfarm.orchardListTask\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"plantHiddenMMC\":\"false\",\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"source\":\"ch_appcenter__chsub_9patch\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-    [self safeFlushBridge:bridge message:argOrchardList url:urlFarm];
-    
-    // 2. 芭芭农场抽抽乐任务列表（com.alipay.antieptask.listTaskantorchard / ANTORCHARD_DRAW_TIMES_TASK）
-    NSString *argOrchardDraw = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antieptask.listTaskantorchard\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"extend\":{\"appMode\":\"normal\"},\"requestType\":\"RPC\",\"sceneCode\":\"ANTORCHARD_DRAW_TIMES_TASK\",\"source\":\"antorchard\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-    [self safeFlushBridge:bridge message:argOrchardDraw url:urlFarm];
-    
-    // 3. 兼容旧版 OpenGreen 农场任务列表 (ANTFARM_ORCHARD_TASK_V2)
+    // 查询农场主任务列表 (ANTFARM_ORCHARD_TASK_V2)
     NSString *argFarm1 = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antieptask.listTaskopengreen\",\"showError\":false,\"showLoading\":false,\"headers\":{\"source\":\"chInfo_ch_appcenter__chsub_9patch\",\"ags-source\":\"chInfo_ch_appcenter__chsub_9patch\"},\"requestData\":[{\"sceneCode\":\"ANTFARM_ORCHARD_TASK_V2\",\"source\":\"BABA_FARM\",\"requestType\":\"RPC\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, randNum];
-    [self safeFlushBridge:bridge message:argFarm1 url:urlFarm];
-    
-    // 4. 芭芭农场增强：每日签到、七日礼包、肥料袋、回访奖励、砸金蛋、农场乐园任务（10 分钟节流防重复）
-    static NSTimeInterval sLastFarmExtrasTime = 0;
-    if (now - sLastFarmExtrasTime >= 600.0) {
-        sLastFarmExtrasTime = now;
-        NSString *argSign = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antfarm.orchardSign\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"signScene\":\"ANTFARM_ORCHARD_SIGN_V2\",\"source\":\"ch_appcenter__chsub_9patch\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-        [self safeFlushBridge:bridge message:argSign url:urlFarm];
-        
-        NSString *argLottery = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antorchard.drawLottery\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"lotteryScene\":\"receiveLotteryPlus\",\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"source\":\"ch_appcenter__chsub_9patch\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-        [self safeFlushBridge:bridge message:argLottery url:urlFarm];
-        
-        NSString *argPacket = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antorchard.extraInfoSet\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"bizCode\":\"fertilizerPacket\",\"bizParam\":{\"action\":\"queryCollectFertilizerPacket\"},\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"source\":\"ch_appcenter__chsub_9patch\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-        [self safeFlushBridge:bridge message:argPacket url:urlFarm];
-        
-        NSString *argVisitAward = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antorchard.receiveOrchardVisitAward\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"source\":\"ch_appcenter__chsub_9patch\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-        [self safeFlushBridge:bridge message:argVisitAward url:urlFarm];
-        
-        NSString *argEgg = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antorchard.smashedGoldenEgg\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"requestType\":\"NORMAL\",\"seneCode\":\"ORCHARD\",\"source\":\"ch_appcenter__chsub_9patch\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-        [self safeFlushBridge:bridge message:argEgg url:urlFarm];
-        
-        NSString *argOrchardPlay = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.charitygamecenter.queryOptionalPlay\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"bizType\":\"ANTORCHARD\",\"commonDegradeFilterRequest\":{\"appMode\":\"normal\",\"deviceLevel\":\"high\",\"initialized\":true,\"platform\":\"Ios\",\"unityDeviceLevel\":\"high\"},\"playTypeList\":[\"TASK_TRIGGER\"],\"recentAppRecordList\":[],\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"source\":\"H5\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", timeStamp, [AntForestManager getNumberRandom:15]];
-        [self safeFlushBridge:bridge message:argOrchardPlay url:urlFarm];
-    }
+    [bridge _doFlushMessageQueue:argFarm1 url:urlFarm];
     
     // 同时触发 Web 页面自动化呼出“领肥料”面板并领奖
     [self openFarmTaskPanelOnWebView];
@@ -9870,28 +9839,6 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
             data = data[@"resData"];
         }
         
-        // 提前拦截明显属于蚂蚁森林/神奇物种/新版保护地的回包，避免 farmBridge 常驻时误路由触发冗余解析
-        BOOL hasFarmSpecificField = (data[@"manureFactory"] || dict[@"manureFactory"] ||
-                                     data[@"signTaskInfo"] || dict[@"signTaskInfo"] ||
-                                     data[@"balloonCooper"] || dict[@"balloonCooper"] ||
-                                     data[@"helpFarmChannelConfig"] || dict[@"helpFarmChannelConfig"]);
-        // [#12 修复] 淘宝下单领肥料等导流任务回包常只带 taskGroupInfoList / 淘宝任务字段，
-        // 而不带 manureFactory 等农场专属字段；若仍按旧逻辑整体 return 会导致这类任务被整包丢弃。
-        // 增加「含任务/淘宝导流特征」判定，命中则继续解析，不复现 3.3.1 的误杀。
-        BOOL hasTaskLikeField = (data[@"taskGroupInfoList"] || dict[@"taskGroupInfoList"] ||
-                                 ([data[@"data"] isKindOfClass:NSDictionary.class] && data[@"data"][@"taskGroupInfoList"]) ||
-                                 data[@"taobaoTaskList"] || dict[@"taobaoTaskList"] ||
-                                 data[@"taskList"] || dict[@"taskList"] ||
-                                 data[@"orchardListTask"] || dict[@"orchardListTask"] ||
-                                 data[@"taskBaseInfo"] || dict[@"taskBaseInfo"] ||
-                                 data[@"taskInfo"] || dict[@"taskInfo"]);
-        if (!hasFarmSpecificField && !hasTaskLikeField &&
-            (data[@"forestTasksNew"] || dict[@"forestTasksNew"] ||
-             data[@"totalDiceCount"] != nil || dict[@"totalDiceCount"] != nil ||
-             data[@"drawEntranceVO"] || dict[@"drawEntranceVO"])) {
-            return;
-        }
-        
         // 打印顶层主要特征 Key
         NSMutableArray<NSString *> *topKeys = [NSMutableArray array];
         for (id k in dict.allKeys) {
@@ -9912,41 +9859,17 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
             NSDictionary *manure = [factory[@"manure"] isKindOfClass:NSDictionary.class] ? factory[@"manure"] : nil;
             NSArray *potList = [manure[@"manurePotList"] isKindOfClass:NSArray.class] ? manure[@"manurePotList"] : ([data[@"manurePotList"] isKindOfClass:NSArray.class] ? data[@"manurePotList"] : nil);
             NSInteger totalManure = 0;
-            NSMutableArray<NSString *> *potNos = [NSMutableArray array];
             for (NSDictionary *pot in potList) {
                 if ([pot isKindOfClass:NSDictionary.class]) {
                     totalManure += [pot[@"manurePotNum"] respondsToSelector:@selector(integerValue)] ? [pot[@"manurePotNum"] integerValue] : 0;
-                    NSString *pNo = [pot[@"manurePotNO"] isKindOfClass:NSString.class] ? pot[@"manurePotNO"] : @"";
-                    if (pNo.length) [potNos addObject:pNo];
                 }
             }
             NSInteger displayManure = totalManure > 1000 ? (totalManure / 1000) : totalManure;
             NSLog(@"🌾 [芭芭农场·小鸡肥料] 状态:【%@】| 可收肥料: %ld 肥 | 肥料锅数: %lu", canCollect ? @"可收取" : @"生产中", (long)displayManure, (unsigned long)potList.count);
-            static NSTimeInterval sLastManureLogAt = 0;
-            NSTimeInterval nowM = [[NSDate date] timeIntervalSince1970];
-            if (nowM - sLastManureLogAt >= 10.0) {
-                sLastManureLogAt = nowM;
-                [self recordStage:[NSString stringWithFormat:@"蚂蚁庄园：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
-            }
+            [self recordStage:[NSString stringWithFormat:@"芭芭农场：庄园小鸡肥料状态【%@】，可收取约 %ld 肥", canCollect ? @"可领取" : @"生产中/未满", (long)displayManure]];
             
             if (canCollect && self.enableAutoFarmTasks) {
-                if (potNos.count > 0) {
-                    static NSTimeInterval sLastFarmPotCollectAt = 0;
-                    if (nowM - sLastFarmPotCollectAt >= 15.0) {
-                        sLastFarmPotCollectAt = nowM;
-                        PSDJsBridge *fBridge = self.farmBridge ?: self.jsBridge;
-                        if (fBridge) {
-                            NSString *tsP = [NSString stringWithFormat:@"%ld", (long)(nowM * 1000)];
-                            NSString *urlP = [self effectiveUrlForBridge:fBridge] ?: [self effectiveUrlForSceneCode:@"BABA_FARM"];
-                            NSString *joinedNos = [potNos componentsJoinedByString:@","];
-                            NSString *argPot = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antfarm.collectManurePot\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"manurePotNOs\":\"%@\",\"requestType\":\"NORMAL\",\"sceneCode\":\"ANTFARM\",\"source\":\"H5\",\"version\":\"1.8.2302070202.46\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", joinedNos, tsP, [AntForestManager getNumberRandom:15]];
-                            [self recordStage:[NSString stringWithFormat:@"蚂蚁庄园：正在收取庄园小鸡肥料（约 %ld 肥）...", (long)displayManure]];
-                            [self safeFlushBridge:fBridge message:argPot url:urlP];
-                        }
-                    }
-                } else {
-                    [self collectFarmChickenManure];
-                }
+                [self collectFarmChickenManure];
             }
         }
         
@@ -9965,7 +9888,7 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                 NSLog(@"🌾 [农场签到 %lu/%lu] 日期: %@ | 状态: %@ | 奖励: %@", (unsigned long)(i+1), (unsigned long)list.count, signKey, signedToday ? @"已签" : @"待签", awardCount);
                 
                 NSString *todayStr = getCurrentDateString();
-                if (!signedToday && [signKey isEqualToString:todayStr]) {
+                if (!signedToday && ([signKey isEqualToString:todayStr] || i == contCount || i == 0)) {
                     [self recordStage:[NSString stringWithFormat:@"芭芭农场：探测到今日连续签到（%@），正在自动签到...", signKey]];
                     if (self.enableAutoFarmTasks) {
                         [self signFarmDailyWithKey:signKey];
@@ -9991,54 +9914,13 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
         }
         
         // 4. 深度扫描提取任务列表（彻底杜绝单行截断与 Block 递归野指针）
-        NSMutableArray *rawFoundTasks = [NSMutableArray array];
-        extractFarmTasksRecursive(dict, 0, rawFoundTasks);
-        
-        // 严格过滤掉非芭芭农场场景（森林/AI摸鱼/神奇物种/神奇海洋/庄园/大富翁）的任务，防止 farmBridge 常驻时误报“探测到 N 个任务”
         NSMutableArray *allFoundTasks = [NSMutableArray array];
-        for (id rawTask in rawFoundTasks) {
-            if (![rawTask isKindOfClass:NSDictionary.class]) continue;
-            NSDictionary *t = (NSDictionary *)rawTask;
-            NSDictionary *baseInfo = [t[@"taskBaseInfo"] isKindOfClass:NSDictionary.class] ? t[@"taskBaseInfo"] : nil;
-            id rawScene = t[@"sceneCode"] ?: t[@"iepSceneCode"] ?: baseInfo[@"sceneCode"];
-            // [#12 修复] 淘宝下单领肥料任务的 sceneCode 可能来自 taobaoTaskParams.sceneId，
-            // 并带 ANTMANOR / MONOPOLY / LEYUAN 等前缀；另有一些任务以「下单/领肥料」为标题。
-            // 这类任务属于芭芭农场导流领奖任务，必须放行，否则 3.3.1 会误过滤导致「不做」。
-            NSString *sceneTitleHint = [NSString stringWithFormat:@"%@ %@ %@",
-                                        (t[@"title"] ?: @""), (t[@"taskTitle"] ?: @""),
-                                        ([baseInfo objectForKey:@"taskTitle"] ?: @"")];
-            BOOL isOrderFertilizerTask = ([sceneTitleHint containsString:@"下单"] ||
-                                          [sceneTitleHint containsString:@"肥料"] ||
-                                          [sceneTitleHint containsString:@"大额"] ||
-                                          (t[@"taobaoTaskParams"] != nil));
-            if (!isOrderFertilizerTask &&
-                [rawScene isKindOfClass:NSString.class] && [(NSString *)rawScene length] > 0) {
-                NSString *upperScene = [(NSString *)rawScene uppercaseString];
-                if ([upperScene hasPrefix:@"ANTFOREST"] ||
-                    [upperScene hasPrefix:@"ANTAIFISH"] ||
-                    [upperScene hasPrefix:@"ANTDODO"] ||
-                    [upperScene hasPrefix:@"ANTOCEAN"] ||
-                    [upperScene hasPrefix:@"ANTMANOR"] ||
-                    [upperScene containsString:@"MONOPOLY"] ||
-                    [upperScene containsString:@"LEYUAN"] ||
-                    [upperScene hasPrefix:@"FOREST_"] ||
-                    [upperScene hasPrefix:@"DODO_"] ||
-                    [upperScene hasPrefix:@"OCEAN_"]) {
-                    continue;
-                }
-            }
-            [allFoundTasks addObject:t];
-        }
+        extractFarmTasksRecursive(dict, 0, allFoundTasks);
         
         // 如果发现了任务，逐条格式化打印并调度
         if (allFoundTasks.count > 0) {
             NSLog(@"🌾 [芭芭农场·任务探测] ══════════════ 共发现 %lu 个农场任务 ══════════════", (unsigned long)allFoundTasks.count);
-            static NSTimeInterval sLastFarmDetectLogAt = 0;
-            NSTimeInterval nowFD = [[NSDate date] timeIntervalSince1970];
-            if (nowFD - sLastFarmDetectLogAt >= 6.0) {
-                sLastFarmDetectLogAt = nowFD;
-                [self recordStage:[NSString stringWithFormat:@"芭芭农场：探测到 %lu 个任务，正在解析列表...", (unsigned long)allFoundTasks.count]];
-            }
+            [self recordStage:[NSString stringWithFormat:@"芭芭农场：探测到 %lu 个任务，正在解析列表...", (unsigned long)allFoundTasks.count]];
             
             NSMutableArray<NSDictionary *> *tasksToQueue = [NSMutableArray array];
             for (NSUInteger idx = 0; idx < allFoundTasks.count; idx++) {
@@ -10160,18 +10042,6 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                                 (([taskJumpBtn containsString:@"领"] && ![taskJumpBtn containsString:@"去领"] && ![taskJumpBtn containsString:@"去逛"]) && ![taskStatus isEqualToString:@"RECEIVED"]));
                 
                 if (canClaim) {
-                    NSString *plantType = [t[@"taskPlantType"] isKindOfClass:NSString.class] ? t[@"taskPlantType"] : @"";
-                    if (plantType.length && taskType.length) {
-                        // orchardListTask 已完成任务专属领奖通道：com.alipay.antfarm.triggerTbTask
-                        PSDJsBridge *tbBridge = self.farmBridge ?: self.jsBridge;
-                        if (tbBridge) {
-                            NSString *tsTb = [NSString stringWithFormat:@"%ld", (long)([[NSDate date] timeIntervalSince1970] * 1000)];
-                            NSString *urlTb = [self effectiveUrlForBridge:tbBridge] ?: [self effectiveUrlForSceneCode:@"ANTFARM_ORCHARD_TASK_V2"];
-                            NSString *argTb = [NSString stringWithFormat:@"[{\"handlerName\":\"rpc\",\"data\":{\"operationType\":\"com.alipay.antfarm.triggerTbTask\",\"showError\":false,\"showLoading\":false,\"requestData\":[{\"requestType\":\"NORMAL\",\"sceneCode\":\"ORCHARD\",\"source\":\"ch_appcenter__chsub_9patch\",\"taskId\":\"%@\",\"taskPlantType\":\"%@\",\"version\":\"20250812.01\"}],\"getResponse\":true},\"callbackId\":\"rpc_%@.%@\"}]", taskType, plantType, tsTb, [AntForestManager getNumberRandom:15]];
-                            [self recordStage:[NSString stringWithFormat:@"芭芭农场：领取已完成任务“%@”肥料（triggerTbTask）", taskTitle]];
-                            [self safeFlushBridge:tbBridge message:argTb url:urlTb];
-                        }
-                    }
                     @synchronized(self) {
                         if ([gDailyCompletedTasks containsObject:taskKey]) [gDailyCompletedTasks removeObject:taskKey];
                         if ([gDailyFailedTasks containsObject:taskKey]) [gDailyFailedTasks removeObject:taskKey];
@@ -10203,9 +10073,9 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                                 continue;
                             }
                             NSInteger retries = [gFarmTaskRetryCounts[retryKey] integerValue];
-                            // [#12 修复] 恢复 3.2.8 的重试阈值 3：下单领肥料类任务需服务端二次确认，1 次即跳过过于激进
                             if (retries >= 3) {
-                                NSLog(@"🌾 [芭芭农场] 任务【%@】(%@) 已尝试执行 3 次但服务端仍未完成，自动标记今日跳过避免重复刷屏", taskTitle, retryKey);
+                                NSLog(@"🌾 [芭芭农场] 任务【%@】(%@) 已经尝试执行 %ld 次但服务端仍未完成，可能需要真实端内页面交互，自动标记跳过避免死循环", taskTitle, retryKey, (long)retries);
+                                [self recordStage:[NSString stringWithFormat:@"芭芭农场：“%@”需在界面手动完成（服务端要求真实操作，已跳过）", taskTitle]];
                                 [gDailyFailedTasks addObject:taskKey];
                                 saveDailyTaskCache();
                                 continue;
@@ -10215,15 +10085,11 @@ static void extractFarmTasksRecursive(id obj, int depth, NSMutableArray *outTask
                             }
                         }
                         NSInteger seconds = extractTaskBrowseSeconds(t, displayConfig ?: bizInfo, taskTitle);
-                        if (seconds <= 0) {
-                            BOOL isInstantAction = [actionType isEqualToString:@"TRIGGER"] || [actionType isEqualToString:@"ADD_HOME"] || [actionType isEqualToString:@"PUSH_SUBSCRIBE"];
-                            // [#12 修复] 恢复 3.2.8 默认 15 秒（原 3.3.1 改为 3 秒），下单领肥料任务需足够停留供服务端确认
-                            seconds = isInstantAction ? 0 : 15;
-                        }
+                        if (seconds <= 0) seconds = 15;
                         id rawJump = displayConfig[@"targetUrl"] ?: bizInfo[@"targetUrl"] ?: bizInfo[@"jumpUrl"] ?: t[@"targetUrl"] ?: t[@"jumpUrl"];
                         NSString *jumpUrl = [rawJump isKindOfClass:NSString.class] ? (NSString *)rawJump : @"";
                         [tasksToQueue addObject:@{
-                            @"action": (seconds > 0) ? @"browse" : @"finish",
+                            @"action": @"browse",
                             @"taskType": taskType,
                             @"sceneCode": sceneCode,
                             @"title": taskTitle,

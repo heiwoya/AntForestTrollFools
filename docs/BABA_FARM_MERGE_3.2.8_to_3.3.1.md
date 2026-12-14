@@ -416,3 +416,41 @@ otool -l build/AntForestPort-v3.3.1.dylib | grep -A2 LC_DYLD_CHAINED_FIXUPS
 
 - 标准版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-16/AntForestPort-v3.3.1-manorfeed.dylib`
 - iOS 14 版下载：`https://github.com/heiwoya/AntForestTrollFools/releases/download/manorfeed-16/AntForestPort-v3.3.1-manorfeed-iOS14.dylib`
+
+## 16. 用 3.2.8 芭芭农场实现整体替换 3.3.1 芭芭农场
+
+### 16.1 需求
+
+用户要求：「把 3.2.8 芭芭农场替换到 3.3.1 的芭芭农场」。即不再保留 3.3.1 对芭芭农场回包/任务拉取做的增强，直接回归 3.2.8 原生实现，以获得与 3.2.8 完全一致的行为（核心诉求是「任意下单领大额肥料 2 次」在 3.2.8 能执行）。
+
+### 16.2 范围界定（精确比对）
+
+以 `antforest/AntForestManager.m` 为基准做方法级比对：
+
+| 集合 | 数量 | 说明 |
+|---|---|---|
+| 名字含 `Farm` 且不含 `Manor` 的芭芭农场方法 | 8 | 其中 6 个两版实现完全相同，无需改动 |
+| 有差异、且属于芭芭农场核心的方法 | **2** | `handleFarmResponse`、`queryFarmTaskListWithForce` |
+| 其余差异方法（23 个农场特征方法） | — | 属蚂蚁庄园 / 森林 / 海洋 / 摸鱼 / 大富翁等任务，**不替换** |
+
+3.2.8 没有任何独有农场方法；3.3.1 独有的 16 个农场任务（小鸡厨房、雇佣、抽抽乐、收蛋、召回等）属蚂蚁庄园体系，本次不动。
+
+### 16.3 替换内容
+
+将工作副本中以下两个方法的方法体整体替换为 v3.2.8 源码实现：
+
+1. **`handleFarmResponse:`**（420 行 → 317 行）
+   - 回归 3.2.8 原生回包解析：小鸡肥料探测、连续签到、淘宝热气球、深度扫描任务列表、`canClaim` 领奖路径、todo/browse 调度。
+   - 移除 3.3.1 增强：`collectManurePot` 精准收肥、`triggerTbTask` 领奖通道、非农场 `sceneCode` 过滤、早期 return、`hasTaskLikeField` 放行等。
+   - 「下单领大额肥料」经 `canClaim`（`taskJumpBtn` 含「领」且非「去领/去逛」）与 todo/browse 路径执行，3.2.8 原生即支持。
+2. **`queryFarmTaskListWithForce:`**（59 行 → 28 行）
+   - 回归 3.2.8 单一 `listTaskopengreen`（`ANTFARM_ORCHARD_TASK_V2`）拉取 + `_doFlushMessageQueue`。
+   - 移除 3.3.1 增强：`orchardListTask`、抽抽乐 `listTaskantorchard`、`orchardSign`、七日礼包、砸金蛋、回访奖励、农场乐园等批量 RPC。
+
+### 16.4 依赖与校验
+
+- 3.2.8 实现引用的 `self` 符号在工作副本中全部存在（依赖检查无缺失）。
+- `_doFlushMessageQueue:url:` 私有方法在 3.3.1 的 `PSDJsBridge/RVKJsBridge.h` 第 47 行仍有声明，且工作副本另有 39 处使用，编译安全。
+- 替换前后大括号差值一致（均为 1，源自字符串字面量中的 JSON 括号），未破坏语法结构。
+- 替换后 `handleFarmResponse:` 含 `canClaim` 领奖路径、不含 `collectManurePot`/`triggerTbTask`/`orchardListTask`。
+- 源码级测试：`check_farm_task_paths.sh`、`check_auto_revive_paths.sh`、`check_ocean_task_paths.sh`、`check_reward_patrol_paths.sh`、`check_water_gift_recheck.sh` 全部 PASS；`check_manor_automation_paths.sh` 前 3 段 PASS，仅第 4 段因本地无 dylib 产物失败（CI 上 `make all` 会产出，与本次改动无关）。
