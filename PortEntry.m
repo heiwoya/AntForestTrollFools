@@ -1088,6 +1088,8 @@ static void installEarnEnergyCollector(id controller) {
 @property (nonatomic, strong) UILabel *totalLabel;
 @property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) UIButton *intervalButton;
+@property (nonatomic, strong) UISegmentedControl *categoryControl;
+@property (nonatomic, strong) NSArray<NSString *> *visibleLogs;
 @end
 
 @interface AntForestSchedulePanel : UIViewController <UITableViewDataSource, UITableViewDelegate>
@@ -2633,6 +2635,14 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
     [self.view addSubview:copyButton];
     [self.view addSubview:clearButton];
     [self.view addSubview:stats];
+    NSArray *logCategories = @[@"全部", @"森林", @"庄园", @"海洋", @"农场", @"任务"];
+    UISegmentedControl *categoryControl = [[UISegmentedControl alloc] initWithItems:logCategories];
+    categoryControl.selectedSegmentIndex = 0;
+    categoryControl.tintColor = [UIColor colorWithRed:0.07 green:0.31 blue:0.18 alpha:1.0];
+    [categoryControl addTarget:self action:@selector(categoryChanged:) forControlEvents:UIControlEventValueChanged];
+    categoryControl.translatesAutoresizingMaskIntoConstraints = NO;
+    self.categoryControl = categoryControl;
+    [self.view addSubview:categoryControl];
     [self.view addSubview:card];
     [self.view addSubview:self.tableView];
     [self.view addSubview:versionLabel];
@@ -2660,7 +2670,10 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
         [stats.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:12],
         [stats.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:24],
         [stats.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-24],
-        [card.topAnchor constraintEqualToAnchor:stats.bottomAnchor constant:12],
+        [categoryControl.topAnchor constraintEqualToAnchor:stats.bottomAnchor constant:10],
+        [categoryControl.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
+        [categoryControl.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
+        [card.topAnchor constraintEqualToAnchor:categoryControl.bottomAnchor constant:10],
         [card.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:16],
         [card.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-16],
         
@@ -2762,6 +2775,33 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
     [self performSelector:@selector(refresh) withObject:nil afterDelay:0.15];
 }
 
+- (NSInteger)categoryOfLog:(NSString *)log {
+    if (log.length == 0) return 1;
+    // 优先级：场景类关键词先判定，避免被通用“任务/寻宝”等词误归类
+    if ([log containsString:@"蚂蚁庄园"] || [log containsString:@"庄园"]) return 2;   // 庄园
+    if ([log containsString:@"神奇海洋"] || [log containsString:@"海洋"]) return 3;   // 海洋
+    if ([log containsString:@"芭芭农场"] || [log containsString:@"农场"]) return 4;   // 农场
+    if ([log containsString:@"森林寻宝"] || [log containsString:@"森林"] ||
+        [log containsString:@"能量雨"] || [log containsString:@"收取"] ||
+        [log containsString:@"诊断"] || [log hasPrefix:@"🌧"] || [log hasPrefix:@"🎯"] ||
+        [log hasPrefix:@"🌴"] || [log hasPrefix:@"🎰"]) return 1;                    // 森林
+    NSArray *taskKeys = @[@"领奖励", @"摸鱼", @"物种", @"保护地", @"打地鼠", @"复活",
+                          @"光盘", @"寻宝", @"任务", @"签到", @"抽奖", @"答题",
+                          @"领奖", @"抽卡", @"掷骰", @"大棚", @"厨房", @"饲料"];
+    for (NSString *key in taskKeys) {
+        if ([log containsString:key]) return 5;                                       // 任务
+    }
+    return 1; // 其余默认归入森林（收取主流程）
+}
+
+- (void)categoryChanged:(UISegmentedControl *)sender {
+    [self refresh];
+    if (self.visibleLogs.count) {
+        [self.tableView scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]
+                              atScrollPosition:UITableViewScrollPositionTop animated:NO];
+    }
+}
+
 - (void)refresh {
     AntForestManager *manager = [AntForestManager sharedInstance];
     [manager checkAndResetTodayEnergyIfNeeded];
@@ -2770,6 +2810,18 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
         self.totalLabel.text = [NSString stringWithFormat:@"累计\n%.2f kg", manager.totalCollectedEnergy / 1000.0];
     } else {
         self.totalLabel.text = [NSString stringWithFormat:@"累计\n%ld g", (long)manager.totalCollectedEnergy];
+    }
+    NSArray *allLogs = manager.logRecord;
+    NSArray *reversed = allLogs.reverseObjectEnumerator.allObjects;
+    NSInteger cat = self.categoryControl ? self.categoryControl.selectedSegmentIndex : 0;
+    if (cat <= 0) {
+        self.visibleLogs = reversed;
+    } else {
+        NSMutableArray *filtered = [NSMutableArray array];
+        for (NSString *log in reversed) {
+            if ([self categoryOfLog:log] == cat) [filtered addObject:log];
+        }
+        self.visibleLogs = filtered;
     }
     [self.tableView reloadData];
 }
@@ -2907,7 +2959,7 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    return ((AntForestManager *)[AntForestManager sharedInstance]).logRecord.count;
+    return self.visibleLogs.count;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -2943,8 +2995,7 @@ static void portLayoutTableHeaderTip(UITableView *tableView) {
         icon = [cell.contentView viewWithTag:1];
         label = [cell.contentView viewWithTag:2];
     }
-    NSArray *logs = ((AntForestManager *)[AntForestManager sharedInstance]).logRecord;
-    label.text = logs[logs.count - indexPath.row - 1];
+    label.text = self.visibleLogs[indexPath.row];
     cell.backgroundColor = [UIColor clearColor];
     return cell;
 }
